@@ -1,0 +1,1802 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>K8s v1.36.3 二进制部署指南</title>
+<style>
+:root{--bg:#fcfcfc;--bg-alt:#f3f4f6;--text:#1d1e20;--text-alt:#555760;--accent:#326ce5;--code-bg:#eef0f4;--border:#e0e2e6;--sidebar-bg:#f6f7f9;--sidebar-active:#e0e7f5;--sw:320px;--main-max:1160px;--warn-bg:#fff8e6;--warn-text:#8a6d14;--pre-border:#d0d4da}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#141517;--bg-alt:#1c1d22;--text:#e0e2e6;--text-alt:#9598a2;--accent:#5b9cf5;--code-bg:#1e2025;--border:#2d3038;--sidebar-bg:#1a1b1f;--sidebar-active:#1a2740;--warn-bg:#2b2210;--warn-text:#d4a72c;--pre-border:#353840}}
+[data-theme="dark"]{--bg:#141517;--bg-alt:#1c1d22;--text:#e0e2e6;--text-alt:#9598a2;--accent:#5b9cf5;--code-bg:#1e2025;--border:#2d3038;--sidebar-bg:#1a1b1f;--sidebar-active:#1a2740;--warn-bg:#2b2210;--warn-text:#d4a72c;--pre-border:#353840}
+*{box-sizing:border-box;margin:0;padding:0}body{background:var(--bg);color:var(--text);font:15px/1.7 -apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif}
+#sidebar{position:fixed;top:0;left:0;width:var(--sw);height:100vh;overflow-y:auto;background:var(--sidebar-bg);border-right:1px solid var(--border);padding:20px 16px 40px;z-index:100;font-size:13px;scrollbar-width:none}#sidebar::-webkit-scrollbar{width:0;height:0}
+#sidebar h4{font-size:12px;text-transform:uppercase;letter-spacing:.5px;color:var(--text-alt);margin-bottom:10px;position:sticky;top:-20px;background:var(--sidebar-bg);padding:2px 0 8px;z-index:5}
+#sidebar a{display:block;color:var(--text);text-decoration:none;padding:3px 8px;border-radius:4px;line-height:1.4;margin:1px 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#sidebar a:hover{background:var(--bg-alt)}#sidebar a.toc-h2{font-weight:600;margin-top:8px}
+#sidebar a.toc-h3{padding-left:14px;font-size:12px;color:var(--text-alt)}#sidebar a.active{background:var(--sidebar-active);color:var(--accent);font-weight:600}
+#menu-toggle{display:none;position:fixed;top:12px;left:12px;z-index:200;background:var(--bg);border:1px solid var(--border);border-radius:6px;padding:8px 12px;font-size:18px;cursor:pointer}
+#main{margin-left:var(--sw);max-width:var(--main-max);padding:40px 56px 100px}
+h1{font-size:29px;margin:2px 0 14px;letter-spacing:-.3px}h2{font-size:22px;margin:48px 0 12px;padding-bottom:4px;border-bottom:2px solid var(--accent)}
+h3{font-size:17px;margin:24px 0 8px}h4{font-size:15px;margin:16px 0 6px;color:var(--text-alt)}
+html{scroll-behavior:smooth}h2[id],h3[id]{scroll-margin-top:18px}
+p{margin:8px 0;color:var(--text-alt);word-break:break-word}a{color:var(--accent)}
+blockquote{padding:10px 16px;margin:12px 0;background:var(--warn-bg);border-left:3px solid var(--accent);border-radius:0 6px 6px 0;font-size:14px;color:var(--warn-text);word-break:break-word}
+blockquote code{background:rgba(0,0,0,.06);padding:1px 5px;border-radius:3px;font-size:13px}
+code{font:13px/1.5 "Cascadia Code","Fira Code","JetBrains Mono",Consolas,monospace}
+:not(pre)>code{background:var(--code-bg);padding:2px 6px;border-radius:4px;border:1px solid var(--border)}
+.pre-wrap{position:relative;margin:12px 0}.pre-wrap pre{margin:0;background:var(--code-bg);border:1px solid var(--pre-border);border-radius:8px;padding:16px 52px 16px 16px;font:13px/1.55 "Cascadia Code","Fira Code","JetBrains Mono",Consolas,monospace;white-space:pre-wrap;word-break:break-word;overflow-wrap:break-word;tab-size:2}
+.copy-btn{position:absolute;top:6px;right:6px;background:var(--bg);border:1px solid var(--border);border-radius:5px;padding:3px 10px;font-size:11px;color:var(--text-alt);cursor:pointer;opacity:0;transition:opacity .15s}.pre-wrap:hover .copy-btn,.copy-btn:focus{opacity:1}.copy-btn.copied{color:#16a34a;border-color:#16a34a40}
+.table-wrap{overflow-x:auto;margin:14px 0;border:1px solid var(--border);border-radius:8px}table{width:max-content;min-width:100%;border-collapse:collapse;font-size:14px;background:var(--bg)}th,td{padding:8px 14px;text-align:left;border:1px solid var(--border)}th{background:var(--bg-alt);font-weight:600;white-space:nowrap}tr:nth-child(even){background:var(--bg-alt)}
+img{max-width:100%;height:auto;border:1px solid var(--border);border-radius:8px;margin:12px 0}
+#img-lightbox{position:fixed;inset:0;background:rgba(0,0,0,.78);display:none;align-items:center;justify-content:center;z-index:300;cursor:zoom-out}#img-lightbox.show{display:flex}#img-lightbox img{max-width:92vw;max-height:92vh;border:none;border-radius:8px;box-shadow:0 8px 40px rgba(0,0,0,.5)}
+hr{margin:40px 0;border:none;border-top:1px solid var(--border)}ul,ol{padding-left:24px;margin:8px 0;color:var(--text-alt)}li{margin:4px 0}
+#back-top{position:fixed;right:28px;bottom:28px;width:40px;height:40px;border-radius:50%;border:1px solid var(--border);background:var(--bg);color:var(--text);font-size:18px;cursor:pointer;opacity:0;pointer-events:none;transition:opacity .2s;box-shadow:0 2px 8px rgba(0,0,0,.08);z-index:150}#back-top.show{opacity:1;pointer-events:auto}#back-top:hover{background:var(--bg-alt)}
+@media(max-width:800px){#sidebar{transform:translateX(-100%);transition:transform .2s}#sidebar.open{transform:translateX(0)}#menu-toggle{display:block}#main{margin-left:0;padding:48px 16px 60px}h1{font-size:22px}h2{font-size:18px}}
+@media(min-width:1800px){#main{margin-left:calc((100vw - var(--main-max))/2)}}
+@media print{#sidebar,#menu-toggle,#back-top{display:none!important}#main{margin:0;max-width:none;padding:0}h2{break-after:avoid}pre{white-space:pre-wrap;word-break:break-word}}
+</style></head><body>
+<button id="menu-toggle" onclick="document.getElementById('sidebar').classList.toggle('open')">&#9776;</button>
+<nav id="sidebar"><h4>&#x1F6A2; 导航目录</h4>
+<a href='#集群拓扑' class='toc-h2' title='集群拓扑'>集群拓扑</a>
+<a href='#网络规划' class='toc-h3' title='网络规划'>网络规划</a>
+<a href='#证书体系' class='toc-h3' title='证书体系'>证书体系</a>
+<a href='#部署变量按需修改' class='toc-h3' title='部署变量（按需修改）'>部署变量（按需修改）</a>
+<a href='#1-环境准备所有节点' class='toc-h2' title='1. 环境准备（所有节点）'>1. 环境准备（所有节点）</a>
+<a href='#11-安装基础依赖包' class='toc-h3' title='1.1 安装基础依赖包'>1.1 安装基础依赖包</a>
+<a href='#12-关闭-swap' class='toc-h3' title='1.2 关闭 swap'>1.2 关闭 swap</a>
+<a href='#13-配置时间同步' class='toc-h3' title='1.3 配置时间同步'>1.3 配置时间同步</a>
+<a href='#14-配置-ulimit' class='toc-h3' title='1.4 配置 ulimit'>1.4 配置 ulimit</a>
+<a href='#15-配置免密登录' class='toc-h3' title='1.5 配置免密登录'>1.5 配置免密登录</a>
+<a href='#16-主机名与-hosts-配置' class='toc-h3' title='1.6 主机名与 hosts 配置'>1.6 主机名与 hosts 配置</a>
+<a href='#17-关闭-SELinux-和-firewalld' class='toc-h3' title='1.7 关闭 SELinux 和 firewalld'>1.7 关闭 SELinux 和 firewalld</a>
+<a href='#18-配置内核模块' class='toc-h3' title='1.8 配置内核模块'>1.8 配置内核模块</a>
+<a href='#19-配置内核参数' class='toc-h3' title='1.9 配置内核参数'>1.9 配置内核参数</a>
+<a href='#2-安装-containerd-和-runc所有节点' class='toc-h2' title='2. 安装 containerd 和 runc（所有节点）'>2. 安装 containerd 和 runc（所有节点）</a>
+<a href='#21-下载并安装二进制' class='toc-h3' title='2.1 下载并安装二进制'>2.1 下载并安装二进制</a>
+<a href='#22-生成并修改-containerd-配置' class='toc-h3' title='2.2 生成并修改 containerd 配置'>2.2 生成并修改 containerd 配置</a>
+<a href='#23-安装-CNI-插件' class='toc-h3' title='2.3 安装 CNI 插件'>2.3 安装 CNI 插件</a>
+<a href='#24-安装-crictl' class='toc-h3' title='2.4 安装 crictl'>2.4 安装 crictl</a>
+<a href='#25-创建-containerd-systemd-服务' class='toc-h3' title='2.5 创建 containerd systemd 服务'>2.5 创建 containerd systemd 服务</a>
+<a href='#3-安装-Kubernetes-二进制所有节点' class='toc-h2' title='3. 安装 Kubernetes 二进制（所有节点）'>3. 安装 Kubernetes 二进制（所有节点）</a>
+<a href='#31-下载二进制包' class='toc-h3' title='3.1 下载二进制包'>3.1 下载二进制包</a>
+<a href='#32-安装二进制' class='toc-h3' title='3.2 安装二进制'>3.2 安装二进制</a>
+<a href='#4-生成证书在-master-001-操作再分发' class='toc-h2' title='4. 生成证书（在 master-001 操作，再分发）'>4. 生成证书（在 master-001 操作，再分发）</a>
+<a href='#40-证书设计总览' class='toc-h3' title='4.0 证书设计总览'>4.0 证书设计总览</a>
+<a href='#41-安装-cfssl-工具' class='toc-h3' title='4.1 安装 cfssl 工具'>4.1 安装 cfssl 工具</a>
+<a href='#42-创建-CA-配置文件' class='toc-h3' title='4.2 创建 CA 配置文件'>4.2 创建 CA 配置文件</a>
+<a href='#43-生成-etcd-CA独立-CA' class='toc-h3' title='4.3 生成 etcd CA（独立 CA）'>4.3 生成 etcd CA（独立 CA）</a>
+<a href='#44-生成-Kubernetes-CA' class='toc-h3' title='4.4 生成 Kubernetes CA'>4.4 生成 Kubernetes CA</a>
+<a href='#45-生成-front-proxy-CA' class='toc-h3' title='4.5 生成 front-proxy CA'>4.5 生成 front-proxy CA</a>
+<a href='#46-生成-apiserver-证书' class='toc-h3' title='4.6 生成 apiserver 证书'>4.6 生成 apiserver 证书</a>
+<a href='#47-生成-etcd-节点证书' class='toc-h3' title='4.7 生成 etcd 节点证书'>4.7 生成 etcd 节点证书</a>
+<a href='#48-生成-controller-manager-证书' class='toc-h3' title='4.8 生成 controller-manager 证书'>4.8 生成 controller-manager 证书</a>
+<a href='#49-生成-scheduler-证书' class='toc-h3' title='4.9 生成 scheduler 证书'>4.9 生成 scheduler 证书</a>
+<a href='#410-生成-admin-客户端证书' class='toc-h3' title='4.10 生成 admin 客户端证书'>4.10 生成 admin 客户端证书</a>
+<a href='#411-生成-kube-proxy-证书' class='toc-h3' title='4.11 生成 kube-proxy 证书'>4.11 生成 kube-proxy 证书</a>
+<a href='#412-生成-front-proxy-client-证书' class='toc-h3' title='4.12 生成 front-proxy-client 证书'>4.12 生成 front-proxy-client 证书</a>
+<a href='#413-生成-Service-Account-密钥对' class='toc-h3' title='4.13 生成 Service Account 密钥对'>4.13 生成 Service Account 密钥对</a>
+<a href='#414-软链接-etcd-证书' class='toc-h3' title='4.14 软链接 etcd 证书'>4.14 软链接 etcd 证书</a>
+<a href='#415-分发证书到各节点' class='toc-h3' title='4.15 分发证书到各节点'>4.15 分发证书到各节点</a>
+<a href='#416-证书清单' class='toc-h3' title='4.16 证书清单'>4.16 证书清单</a>
+<a href='#5-部署-etcd-集群3-个-master-节点' class='toc-h2' title='5. 部署 etcd 集群（3 个 master 节点）'>5. 部署 etcd 集群（3 个 master 节点）</a>
+<a href='#51-下载并安装-etcd' class='toc-h3' title='5.1 下载并安装 etcd'>5.1 下载并安装 etcd</a>
+<a href='#52-创建-etcd-配置文件' class='toc-h3' title='5.2 创建 etcd 配置文件'>5.2 创建 etcd 配置文件</a>
+<a href='#53-创建-etcd-systemd-服务' class='toc-h3' title='5.3 创建 etcd systemd 服务'>5.3 创建 etcd systemd 服务</a>
+<a href='#54-创建数据目录' class='toc-h3' title='5.4 创建数据目录'>5.4 创建数据目录</a>
+<a href='#55-验证-etcd-集群' class='toc-h3' title='5.5 验证 etcd 集群'>5.5 验证 etcd 集群</a>
+<a href='#6-部署-Master-组件3-个-master-节点' class='toc-h2' title='6. 部署 Master 组件（3 个 master 节点）'>6. 部署 Master 组件（3 个 master 节点）</a>
+<a href='#61-创建-kubeconfig-文件' class='toc-h3' title='6.1 创建 kubeconfig 文件'>6.1 创建 kubeconfig 文件</a>
+<a href='#62-kube-apiserver-systemd-服务' class='toc-h3' title='6.2 kube-apiserver systemd 服务'>6.2 kube-apiserver systemd 服务</a>
+<a href='#63-kube-controller-manager-systemd-服务' class='toc-h3' title='6.3 kube-controller-manager systemd 服务'>6.3 kube-controller-manager systemd 服务</a>
+<a href='#64-kube-scheduler-systemd-服务' class='toc-h3' title='6.4 kube-scheduler systemd 服务'>6.4 kube-scheduler systemd 服务</a>
+<a href='#7-部署-kubelet-和-kube-proxy所有节点' class='toc-h2' title='7. 部署 kubelet 和 kube-proxy（所有节点）'>7. 部署 kubelet 和 kube-proxy（所有节点）</a>
+<a href='#71-创建-kubelet-配置文件' class='toc-h3' title='7.1 创建 kubelet 配置文件'>7.1 创建 kubelet 配置文件</a>
+<a href='#72-创建-bootstrap-kubeconfig所有节点' class='toc-h3' title='7.2 创建 bootstrap kubeconfig（所有节点）'>7.2 创建 bootstrap kubeconfig（所有节点）</a>
+<a href='#73-创建-kubelet-systemd-服务' class='toc-h3' title='7.3 创建 kubelet systemd 服务'>7.3 创建 kubelet systemd 服务</a>
+<a href='#74-创建-kube-proxy-配置文件所有节点' class='toc-h3' title='7.4 创建 kube-proxy 配置文件（所有节点）'>7.4 创建 kube-proxy 配置文件（所有节点）</a>
+<a href='#75-创建-kube-proxy-kubeconfig' class='toc-h3' title='7.5 创建 kube-proxy kubeconfig'>7.5 创建 kube-proxy kubeconfig</a>
+<a href='#76-创建-kube-proxy-systemd-服务' class='toc-h3' title='7.6 创建 kube-proxy systemd 服务'>7.6 创建 kube-proxy systemd 服务</a>
+<a href='#77-统一启动所有服务' class='toc-h3' title='7.7 统一启动所有服务'>7.7 统一启动所有服务</a>
+<a href='#78-批准-CSR-请求在-master-上' class='toc-h3' title='7.8 批准 CSR 请求（在 master 上）'>7.8 批准 CSR 请求（在 master 上）</a>
+<a href='#8-部署-Calico-网络tigera-operator-方式' class='toc-h2' title='8. 部署 Calico 网络（tigera-operator 方式）'>8. 部署 Calico 网络（tigera-operator 方式）</a>
+<a href='#81-下载-Calico-manifest' class='toc-h3' title='8.1 下载 Calico manifest'>8.1 下载 Calico manifest</a>
+<a href='#82-修改-Pod-网段' class='toc-h3' title='8.2 修改 Pod 网段'>8.2 修改 Pod 网段</a>
+<a href='#83-预拉取-Calico-镜像所有节点' class='toc-h3' title='8.3 预拉取 Calico 镜像（所有节点）'>8.3 预拉取 Calico 镜像（所有节点）</a>
+<a href='#84-部署-tigera-operator' class='toc-h3' title='8.4 部署 tigera-operator'>8.4 部署 tigera-operator</a>
+<a href='#85-创建-Calico-Installation-资源' class='toc-h3' title='8.5 创建 Calico Installation 资源'>8.5 创建 Calico Installation 资源</a>
+<a href='#86-验证-Calico' class='toc-h3' title='8.6 验证 Calico'>8.6 验证 Calico</a>
+<a href='#9-部署-CoreDNS' class='toc-h2' title='9. 部署 CoreDNS'>9. 部署 CoreDNS</a>
+<a href='#91-下载-CoreDNS-部署文件' class='toc-h3' title='9.1 下载 CoreDNS 部署文件'>9.1 下载 CoreDNS 部署文件</a>
+<a href='#92-生成-corednsyaml' class='toc-h3' title='9.2 生成 coredns.yaml'>9.2 生成 coredns.yaml</a>
+<a href='#93-修改副本数' class='toc-h3' title='9.3 修改副本数'>9.3 修改副本数</a>
+<a href='#94-准备镜像所有节点' class='toc-h3' title='9.4 准备镜像（所有节点）'>9.4 准备镜像（所有节点）</a>
+<a href='#95-部署' class='toc-h3' title='9.5 部署'>9.5 部署</a>
+<a href='#96-验证-DNS' class='toc-h3' title='9.6 验证 DNS'>9.6 验证 DNS</a>
+<a href='#10-集群验证' class='toc-h2' title='10. 集群验证'>10. 集群验证</a>
+<a href='#11-集群清理' class='toc-h2' title='11. 集群清理'>11. 集群清理</a>
+<a href='#111-移除工作负载与节点' class='toc-h3' title='11.1 移除工作负载与节点'>11.1 移除工作负载与节点</a>
+<a href='#112-停止所有-K8s-服务所有节点' class='toc-h3' title='11.2 停止所有 K8s 服务（所有节点）'>11.2 停止所有 K8s 服务（所有节点）</a>
+<a href='#113-清理数据目录所有节点' class='toc-h3' title='11.3 清理数据目录（所有节点）'>11.3 清理数据目录（所有节点）</a>
+<a href='#114-清理网络配置' class='toc-h3' title='11.4 清理网络配置'>11.4 清理网络配置</a>
+<a href='#115-删除配置与二进制' class='toc-h3' title='11.5 删除配置与二进制'>11.5 删除配置与二进制</a>
+<a href='#116-还原系统配置' class='toc-h3' title='11.6 还原系统配置'>11.6 还原系统配置</a>
+<a href='#附录-A-端口一览' class='toc-h2' title='附录 A: 端口一览'>附录 A: 端口一览</a>
+<a href='#附录-B-docker-与-crictl-命令对照' class='toc-h2' title='附录 B: docker 与 crictl 命令对照'>附录 B: docker 与 crictl 命令对照</a>
+<a href='#附录-C-kubectl-常用命令速查' class='toc-h2' title='附录 C: kubectl 常用命令速查'>附录 C: kubectl 常用命令速查</a>
+<a href='#附录-D-集群巡检命令手册' class='toc-h2' title='附录 D: 集群巡检命令手册'>附录 D: 集群巡检命令手册</a>
+<a href='#D1-节点检查' class='toc-h3' title='D.1 节点检查'>D.1 节点检查</a>
+<a href='#D2-控制平面检查' class='toc-h3' title='D.2 控制平面检查'>D.2 控制平面检查</a>
+<a href='#D3-Pod-检查' class='toc-h3' title='D.3 Pod 检查'>D.3 Pod 检查</a>
+<a href='#D4-网络检查' class='toc-h3' title='D.4 网络检查'>D.4 网络检查</a>
+<a href='#D5-资源与容量' class='toc-h3' title='D.5 资源与容量'>D.5 资源与容量</a>
+<a href='#D6-证书有效期' class='toc-h3' title='D.6 证书有效期'>D.6 证书有效期</a>
+<a href='#D7-systemd-服务状态' class='toc-h3' title='D.7 systemd 服务状态'>D.7 systemd 服务状态</a>
+<a href='#附录-E-常见问题' class='toc-h2' title='附录 E: 常见问题'>附录 E: 常见问题</a>
+</nav>
+<div id="main">
+<h1>Kubernetes 二进制部署文档</h1>
+<p># Kubernetes 二进制部署文档</p>
+<blockquote><strong>集群版本</strong>: Kubernetes v1.36.3 | <strong>OS</strong>: Rocky Linux 9.8 | <strong>运行时</strong>: containerd v2.3.3  <br><strong>网络插件</strong>: Calico v3.32.0 (tigera-operator) | <strong>etcd</strong>: v3.7.1  <br><strong>文档基于</strong>: 2026-08-08 实际部署操作记录还原</blockquote>
+<hr>
+<h2 id='集群拓扑'>集群拓扑</h2>
+<div class='table-wrap'><table>
+<thead>
+<tr><th>主机名</th> <th>IP</th> <th>别名</th> <th>角色</th> <th>组件</th></tr>
+<tr><td>kubernetes-master-001</td> <td>10.0.0.195</td> <td>m1</td> <td>master</td> <td>etcd, apiserver, controller-manager, scheduler, kubelet, kube-proxy</td></tr>
+<tr><td>kubernetes-master-002</td> <td>10.0.0.194</td> <td>m2</td> <td>master</td> <td>etcd, apiserver, controller-manager, scheduler, kubelet, kube-proxy</td></tr>
+<tr><td>kubernetes-master-003</td> <td>10.0.0.193</td> <td>m3</td> <td>master</td> <td>etcd, apiserver, controller-manager, scheduler, kubelet, kube-proxy</td></tr>
+<tr><td>kubernetes-node-001</td> <td>10.0.0.196</td> <td>n1</td> <td>worker</td> <td>kubelet, kube-proxy</td></tr>
+</table></div>
+<h3 id='网络规划'>网络规划</h3>
+<div class='table-wrap'><table>
+<thead>
+<tr><th>参数</th> <th>值</th></tr>
+<tr><td>Pod CIDR</td> <td><code>172.16.0.0/12</code></td></tr>
+<tr><td>Service CIDR</td> <td><code>192.168.0.0/16</code></td></tr>
+<tr><td>Cluster DNS IP</td> <td><code>192.168.0.10</code></td></tr>
+<tr><td>NodePort 范围</td> <td><code>30000-32767</code></td></tr>
+<tr><td>Calico 封装模式</td> <td><code>VXLANCrossSubnet</code></td></tr>
+<tr><td>kube-proxy 模式</td> <td><code>ipvs</code></td></tr>
+</table></div>
+<h3 id='证书体系'>证书体系</h3>
+<div class='pre-wrap'><pre><code>Kubernetes CA (kubernetes-ca.pem / kubernetes-ca-key.pem)
+├── apiserver 证书 (server + client)
+├── controller-manager 证书 (client)
+├── scheduler 证书 (client)
+├── admin 证书 (client)
+└── kube-proxy 证书 (client)
+
+聚合层 CA (front-proxy-ca.pem / front-proxy-ca-key.pem) — 独立自签
+└── front-proxy-client 证书
+
+etcd CA (etcd-ca.pem / etcd-ca-key.pem) — 独立自签
+└── etcd 节点证书 (server + client, 含所有节点 IP)
+
+Service Account 密钥对 (sa.key / sa.pub) — openssl 生成，非 CA 签发</code></pre></div>
+
+<blockquote><strong>设计说明</strong>: etcd 使用独立 CA，实现与 Kubernetes 的证书隔离。</blockquote>
+<h3 id='部署变量按需修改'>部署变量（按需修改）</h3>
+<p>以下变量贯穿整篇文档，在每台节点上执行前先设置：</p>
+<div class='pre-wrap'><pre><code># ===== 集群规划参数（按实际环境修改）=====
+export POD_CIDR="172.16.0.0/12"
+export SERVICE_CIDR="192.168.0.0/16"
+export CLUSTER_DNS_IP="192.168.0.10"
+export NODE_PORT_RANGE="30000-32767"
+export SERVICE_NODE_PORT_RANGE="30000-32767"
+export CLUSTER_DOMAIN="cluster.local"
+
+# ===== 节点主机名（按实际环境修改）=====
+export MASTER01_NAME="kubernetes-master-001"
+export MASTER02_NAME="kubernetes-master-002"
+export MASTER03_NAME="kubernetes-master-003"
+export NODE01_NAME="kubernetes-node-001"
+
+# ===== Master 节点 IP（按实际环境修改）=====
+export MASTER01_IP="10.0.0.195"
+export MASTER02_IP="10.0.0.194"
+export MASTER03_IP="10.0.0.193"
+export NODE01_IP="10.0.0.196"
+
+# ===== 集群 Service IP（Service 网段第一个地址，即 kubernetes.default.svc 的 ClusterIP）=====
+export CLUSTER_SERVICE_IP="192.168.0.1"
+
+# ===== 端口号 =====
+export APISERVER_PORT="6443"
+export ETCD_CLIENT_PORT="2379"
+export ETCD_PEER_PORT="2380"
+
+# ===== API Server 负载均衡地址（单 master 用 master01，多 master 用 LB VIP）=====
+export APISERVER_VIP="${MASTER01_IP}"              # 本集群使用首个 master IP
+export APISERVER_URL="https://${APISERVER_VIP}:${APISERVER_PORT}"
+
+# ===== etcd 端点列表 =====
+export ETCD_ENDPOINTS="https://${MASTER01_IP}:${ETCD_CLIENT_PORT},https://${MASTER02_IP}:${ETCD_CLIENT_PORT},https://${MASTER03_IP}:${ETCD_CLIENT_PORT}"
+export ETCD_INITIAL_CLUSTER="${MASTER01_NAME}=https://${MASTER01_IP}:${ETCD_PEER_PORT},${MASTER02_NAME}=https://${MASTER02_IP}:${ETCD_PEER_PORT},${MASTER03_NAME}=https://${MASTER03_IP}:${ETCD_PEER_PORT}"</code></pre></div>
+
+<hr>
+<h2 id='1-环境准备所有节点'>1. 环境准备（所有节点）</h2>
+<h3 id='11-安装基础依赖包'>1.1 安装基础依赖包</h3>
+<div class='pre-wrap'><pre><code>yum -y install wget psmisc vim net-tools nfs-utils telnet yum-utils device-mapper-persistent-data lvm2 git tar curl lrzsz chrony ipvsadm ipset sysstat conntrack libseccomp sshpass</code></pre></div>
+
+<h3 id='12-关闭-swap'>1.2 关闭 swap</h3>
+<div class='pre-wrap'><pre><code># 注释 /etc/fstab 中的 swap 行（重启后不恢复）
+sed -ri 's/.*swap.*/#&amp;/' /etc/fstab
+swapoff -a &amp;&amp; sysctl -w vm.swappiness=0</code></pre></div>
+
+<h3 id='13-配置时间同步'>1.3 配置时间同步</h3>
+<div class='pre-wrap'><pre><code>timedatectl set-timezone Asia/Shanghai
+cat &gt; /etc/chrony.conf &lt;&lt; EOF
+pool ntp.aliyun.com iburst
+driftfile /var/lib/chrony/drift
+makestep 1.0 3
+rtcsync
+keyfile /etc/chrony.keys
+leapsectz right/UTC
+logdir /var/log/chrony
+EOF
+
+systemctl restart chronyd ; systemctl enable chronyd</code></pre></div>
+
+<h3 id='14-配置-ulimit'>1.4 配置 ulimit</h3>
+<div class='pre-wrap'><pre><code>ulimit -SHn 65535
+
+cat &gt;&gt; /etc/security/limits.conf &lt;&lt;EOF
+* soft nofile 655360
+* hard nofile 131072
+* soft nproc 655350
+* hard nproc 655350
+* soft memlock unlimited
+* hard memlock unlimited
+EOF</code></pre></div>
+
+<h3 id='15-配置免密登录'>1.5 配置免密登录</h3>
+<div class='pre-wrap'><pre><code># 在 master-001 上执行，用 root 密码向各节点推送公钥
+export IP="${MASTER01_IP} ${MASTER02_IP} ${MASTER03_IP} ${NODE01_IP}"
+export SSHPASS=CAdFaR6X6Ffs2v2
+for HOST in $IP; do
+    sshpass -e ssh-copy-id -o StrictHostKeyChecking=no $HOST
+done</code></pre></div>
+
+<h3 id='16-主机名与-hosts-配置'>1.6 主机名与 hosts 配置</h3>
+<div class='pre-wrap'><pre><code># 每台节点设置对应的主机名
+hostnamectl set-hostname ${MASTER01_NAME}   # master-001 (${MASTER01_IP})
+hostnamectl set-hostname ${MASTER02_NAME}   # master-002 (${MASTER02_IP})
+hostnamectl set-hostname ${MASTER03_NAME}   # master-003 (${MASTER03_IP})
+hostnamectl set-hostname ${NODE01_NAME}     # node-001   (${NODE01_IP})
+
+# 所有节点添加 hosts 解析
+cat &gt;&gt; /etc/hosts &lt;&lt; EOF
+${MASTER03_IP} ${MASTER03_NAME} m3
+${MASTER02_IP} ${MASTER02_NAME} m2
+${MASTER01_IP} ${MASTER01_NAME} m1
+${NODE01_IP} ${NODE01_NAME}   n1
+EOF</code></pre></div>
+
+<h3 id='17-关闭-SELinux-和-firewalld'>1.7 关闭 SELinux 和 firewalld</h3>
+<div class='pre-wrap'><pre><code># 临时关闭 SELinux
+setenforce 0
+
+# 永久关闭 SELinux
+sed -i 's/^SELINUX=enforcing/SELINUX=disabled/' /etc/selinux/config
+
+# 关闭 firewalld
+systemctl disable firewalld --now</code></pre></div>
+
+<p><strong>验证</strong>:</p>
+<div class='pre-wrap'><pre><code>getenforce                    # 期望: Disabled
+systemctl status firewalld    # 期望: inactive (dead)</code></pre></div>
+
+<h3 id='18-配置内核模块'>1.8 配置内核模块</h3>
+<p>创建模块加载配置:</p>
+<div class='pre-wrap'><pre><code>cat &gt; /etc/modules-load.d/kubernetes.conf &lt;&lt; 'EOF'
+overlay
+br_netfilter
+ip_vs
+ip_vs_lc
+ip_vs_wlc
+ip_vs_rr
+ip_vs_wrr
+ip_vs_lblc
+ip_vs_lblcr
+ip_vs_dh
+ip_vs_sh
+ip_vs_fo
+ip_vs_nq
+ip_vs_sed
+ip_vs_ftp
+nf_conntrack
+ip_tables
+ip_set
+xt_set
+ipt_set
+ipt_rpfilter
+ipt_REJECT
+ipip
+vxlan
+EOF
+
+# 立即加载模块
+for mod in overlay br_netfilter ip_vs ip_vs_rr ip_vs_wrr nf_conntrack vxlan; do
+    modprobe $mod
+done</code></pre></div>
+
+<p><strong>验证</strong>:</p>
+<div class='pre-wrap'><pre><code>lsmod | grep -E "overlay|br_netfilter|vxlan|ip_vs"</code></pre></div>
+
+<h3 id='19-配置内核参数'>1.9 配置内核参数</h3>
+<div class='pre-wrap'><pre><code>cat &gt; /etc/sysctl.d/kubernetes.conf &lt;&lt; 'EOF'
+net.bridge.bridge-nf-call-iptables=1
+net.bridge.bridge-nf-call-ip6tables=1
+net.ipv4.ip_forward=1
+net.ipv4.tcp_tw_recycle=0
+net.ipv4.neigh.default.gc_thresh1=1024
+net.ipv4.neigh.default.gc_thresh2=2048
+net.ipv4.neigh.default.gc_thresh3=4096
+vm.swappiness=0
+vm.overcommit_memory=1
+vm.panic_on_oom=0
+fs.inotify.max_user_instances=8192
+fs.inotify.max_user_watches=1048576
+fs.file-max=52706963
+fs.nr_open=52706963
+net.ipv6.conf.all.disable_ipv6=1
+net.netfilter.nf_conntrack_max=2310720
+EOF
+
+sysctl --system</code></pre></div>
+
+<p><strong>验证</strong>:</p>
+<div class='pre-wrap'><pre><code>sysctl net.bridge.bridge-nf-call-iptables    # 期望: 1
+sysctl net.ipv4.ip_forward                    # 期望: 1</code></pre></div>
+
+<hr>
+<h2 id='2-安装-containerd-和-runc所有节点'>2. 安装 containerd 和 runc（所有节点）</h2>
+<blockquote><strong>最终运行版本</strong>: containerd v2.3.3, crictl v1.36.0, CNI plugins v1.9.1</blockquote>
+<h3 id='21-下载并安装二进制'>2.1 下载并安装二进制</h3>
+<div class='pre-wrap'><pre><code># 下载 containerd（实际部署初装 v2.0.5，后升级至 v2.3.3）
+wget https://v4.gh-proxy.org/https://github.com/containerd/containerd/releases/download/v2.3.3/containerd-2.3.3-linux-amd64.tar.gz
+
+# 下载 runc
+wget https://v4.gh-proxy.org/https://github.com/opencontainers/runc/releases/download/v1.5.1/runc.amd64
+
+# 安装 containerd 到 /usr/local
+tar -xzf containerd-*-linux-amd64.tar.gz -C /usr/local/
+
+# 安装 runc
+install -m 755 runc.amd64 /usr/local/sbin/runc
+cp -p /usr/local/sbin/runc /usr/local/bin/runc
+cp -p /usr/local/sbin/runc /usr/bin/runc</code></pre></div>
+
+<h3 id='22-生成并修改-containerd-配置'>2.2 生成并修改 containerd 配置</h3>
+<div class='pre-wrap'><pre><code># 创建默认配置
+mkdir -p /etc/containerd
+containerd config default | tee /etc/containerd/config.toml</code></pre></div>
+
+<p><strong>关键修改项</strong>:</p>
+<p><strong>① 替换 pause 镜像为国内源</strong>（避免 sandbox 容器拉取失败）:</p>
+<div class='pre-wrap'><pre><code>sed -i 's#registry.k8s.io/pause:3.10.2#registry.aliyuncs.com/google_containers/pause:3.9#g' /etc/containerd/config.toml</code></pre></div>
+
+<blockquote>最终生效值: <code>sandbox = 'registry.aliyuncs.com/google_containers/pause:3.9'</code></blockquote>
+<p><strong>② 配置 systemd cgroup 驱动</strong>:</p>
+<div class='pre-wrap'><pre><code>sed -i "s#SystemdCgroup\ \=\ false#SystemdCgroup\ \=\ true#g" /etc/containerd/config.toml</code></pre></div>
+
+<p><strong>③ 配置 CNI 插件目录</strong>（默认值已正确，确认即可）:</p>
+<div class='pre-wrap'><pre><code>[plugins.'io.containerd.cri.v1.runtime'.cni]
+  bin_dirs = ['/opt/cni/bin']
+  conf_dir = '/etc/cni/net.d'</code></pre></div>
+
+<h3 id='23-安装-CNI-插件'>2.3 安装 CNI 插件</h3>
+<div class='pre-wrap'><pre><code># https://github.com/containernetworking/plugins/releases/
+wget https://v4.gh-proxy.org/https://github.com/containernetworking/plugins/releases/download/v1.9.1/cni-plugins-linux-amd64-v1.9.1.tgz
+
+# 创建目录并解压
+mkdir -p /opt/cni/bin /etc/cni/net.d
+tar xf cni-plugins-linux-amd64-v*.tgz -C /opt/cni/bin/</code></pre></div>
+
+<h3 id='24-安装-crictl'>2.4 安装 crictl</h3>
+<div class='pre-wrap'><pre><code># https://github.com/kubernetes-sigs/cri-tools/releases/
+wget https://v4.gh-proxy.org/https://github.com/kubernetes-sigs/cri-tools/releases/download/v1.36.0/crictl-v1.36.0-linux-amd64.tar.gz
+
+# 解压到 /usr/bin/
+tar xf crictl-v*-linux-amd64.tar.gz -C /usr/bin/
+
+# 生成配置文件
+cat &gt; /etc/crictl.yaml &lt;&lt; EOF
+runtime-endpoint: unix:///run/containerd/containerd.sock
+image-endpoint: unix:///run/containerd/containerd.sock
+timeout: 10
+debug: false
+EOF</code></pre></div>
+
+<h3 id='25-创建-containerd-systemd-服务'>2.5 创建 containerd systemd 服务</h3>
+<div class='pre-wrap'><pre><code>cat &gt; /etc/systemd/system/containerd.service &lt;&lt; 'EOF'
+[Unit]
+Description=containerd container runtime
+Documentation=https://containerd.io
+After=network.target local-fs.target
+
+[Service]
+ExecStartPre=-/sbin/modprobe overlay
+ExecStart=/usr/local/bin/containerd
+Type=notify
+Delegate=yes
+KillMode=process
+Restart=always
+RestartSec=5
+LimitNPROC=infinity
+LimitCORE=infinity
+LimitNOFILE=1048576
+TasksMax=infinity
+OOMScoreAdjust=-999
+
+[Install]
+WantedBy=multi-user.target
+EOF</code></pre></div>
+
+<p>containerd 是所有组件的基础，需立即启动：</p>
+<div class='pre-wrap'><pre><code>systemctl daemon-reload
+systemctl enable containerd --now
+systemctl restart containerd</code></pre></div>
+
+<p><strong>验证</strong>:</p>
+<div class='pre-wrap'><pre><code>containerd --version
+crictl version
+crictl info</code></pre></div>
+
+<hr>
+<h2 id='3-安装-Kubernetes-二进制所有节点'>3. 安装 Kubernetes 二进制（所有节点）</h2>
+<blockquote><strong>版本</strong>: v1.36.3</blockquote>
+<h3 id='31-下载二进制包'>3.1 下载二进制包</h3>
+<div class='pre-wrap'><pre><code># 所有节点: 下载 Node 包（包含 kubelet, kube-proxy, kubectl, kubeadm）
+wget https://files.m.daocloud.io/dl.k8s.io/v1.36.3/kubernetes-node-linux-amd64.tar.gz
+
+# Master 节点: 额外下载 Server 包（kube-apiserver, kube-controller-manager, kube-scheduler 等）
+wget https://files.m.daocloud.io/dl.k8s.io/v1.36.3/kubernetes-server-linux-amd64.tar.gz</code></pre></div>
+
+<h3 id='32-安装二进制'>3.2 安装二进制</h3>
+<div class='pre-wrap'><pre><code># 所有节点:
+tar xzf kubernetes-node-linux-amd64.tar.gz
+cp kubernetes/node/bin/* /usr/local/bin/
+
+# Master 节点（控制面组件）:
+tar xzf kubernetes-server-linux-amd64.tar.gz
+cp kubernetes/server/bin/kube-apiserver /usr/local/bin/
+cp kubernetes/server/bin/kube-controller-manager /usr/local/bin/
+cp kubernetes/server/bin/kube-scheduler /usr/local/bin/
+cp kubernetes/server/bin/kube-proxy /usr/local/bin/</code></pre></div>
+
+<p><strong>验证</strong>:</p>
+<div class='pre-wrap'><pre><code>kubectl version --client
+kubelet --version
+kube-proxy --version
+ls -lh /usr/local/bin/kube*</code></pre></div>
+
+<p><strong>安装结果示例</strong>:</p>
+<p><img src="images/k8s-binaries.png" alt="Kubernetes 二进制安装结果示例" title="双击放大"></p>
+<hr>
+<h2 id='4-生成证书在-master-001-操作再分发'>4. 生成证书（在 master-001 操作，再分发）</h2>
+<h3 id='40-证书设计总览'>4.0 证书设计总览</h3>
+<div class='table-wrap'><table>
+<thead>
+<tr><th>层级</th> <th>颁发 CA</th> <th>证书 CN</th> <th>相关文件</th> <th>类型</th> <th>用途</th> <th>所属组件</th></tr>
+<tr><td>根 CA</td> <td>自签</td> <td><code>kubernetes</code></td> <td><code>kubernetes-ca.pem</code> / <code>kubernetes-ca-key.pem</code></td> <td>CA</td> <td>签发 K8s 内部所有证书</td> <td>—</td></tr>
+<tr><td>K8s 组件</td> <td>kubernetes CA</td> <td><code>kube-apiserver</code></td> <td><code>apiserver.pem</code> / <code>apiserver-key.pem</code></td> <td>server+client</td> <td>API Server TLS</td> <td>kube-apiserver</td></tr>
+<tr><td>K8s 组件</td> <td>kubernetes CA</td> <td><code>system:kube-controller-manager</code></td> <td><code>controller-manager.pem</code> / <code>controller-manager-key.pem</code></td> <td>client</td> <td>CM 认证</td> <td>kube-controller-manager</td></tr>
+<tr><td>K8s 组件</td> <td>kubernetes CA</td> <td><code>system:kube-scheduler</code></td> <td><code>scheduler.pem</code> / <code>scheduler-key.pem</code></td> <td>client</td> <td>Scheduler 认证</td> <td>kube-scheduler</td></tr>
+<tr><td>K8s 组件</td> <td>kubernetes CA</td> <td><code>admin</code></td> <td><code>admin.pem</code> / <code>admin-key.pem</code></td> <td>client</td> <td>kubectl 管理</td> <td>运维终端</td></tr>
+<tr><td>K8s 组件</td> <td>kubernetes CA</td> <td><code>system:kube-proxy</code></td> <td><code>kube-proxy.pem</code> / <code>kube-proxy-key.pem</code></td> <td>client</td> <td>kube-proxy 认证</td> <td>kube-proxy</td></tr>
+<tr><td>聚合层 CA</td> <td>自签</td> <td><code>front-proxy-ca</code></td> <td><code>front-proxy-ca.pem</code> / <code>front-proxy-ca-key.pem</code></td> <td>CA</td> <td>签发 API 聚合代理证书</td> <td>—</td></tr>
+<tr><td>聚合层客户端</td> <td>front-proxy-ca</td> <td><code>front-proxy-client</code></td> <td><code>front-proxy-client.pem</code> / <code>front-proxy-client-key.pem</code></td> <td>client</td> <td>聚合代理认证</td> <td>kube-apiserver</td></tr>
+<tr><td>etcd CA</td> <td>自签</td> <td><code>etcd</code></td> <td><code>etcd-ca.pem</code> / <code>etcd-ca-key.pem</code></td> <td>CA</td> <td>签发 etcd 所有证书（与 K8s 隔离）</td> <td>—</td></tr>
+<tr><td>etcd 节点</td> <td>etcd CA</td> <td><code>etcd</code></td> <td><code>etcd.pem</code> / <code>etcd-key.pem</code></td> <td>server+client</td> <td>etcd 节点间 TLS</td> <td>etcd</td></tr>
+<tr><td>SA 密钥对</td> <td>—</td> <td>—</td> <td><code>sa.key</code> / <code>sa.pub</code></td> <td>密钥对</td> <td>Service Account Token 签名</td> <td>—</td></tr>
+</table></div>
+<p><strong>证书文件层级总览</strong>:</p>
+<div class='pre-wrap'><pre><code>Kubernetes 根 CA（自签）
+└── kubernetes-ca.pem / kubernetes-ca-key.pem
+    ├── apiserver.pem / apiserver-key.pem                # kube-apiserver
+    ├── controller-manager.pem / controller-manager-key.pem
+    ├── scheduler.pem / scheduler-key.pem
+    ├── admin.pem / admin-key.pem
+    └── kube-proxy.pem / kube-proxy-key.pem
+
+聚合层 CA（自签，独立于 K8s 根 CA）
+└── front-proxy-ca.pem / front-proxy-ca-key.pem
+    └── front-proxy-client.pem / front-proxy-client-key.pem
+
+etcd 独立 CA（自签，与 K8s 隔离）
+└── etcd-ca.pem / etcd-ca-key.pem
+    └── etcd.pem / etcd-key.pem                          # etcd 节点证书
+
+Service Account 密钥对（openssl 生成，非证书）
+└── sa.key / sa.pub</code></pre></div>
+
+<p><strong>证书申请流程（按 CA 体系分组）</strong>:</p>
+<div class='table-wrap'><table>
+<thead>
+<tr><th>体系</th> <th>输入文件</th> <th>执行操作</th> <th>输出文件</th> <th>用途</th> <th>详见</th></tr>
+<tr><td>Kubernetes</td> <td><code>ca-config.json</code> + <code>kubernetes-ca-csr.json</code></td> <td><code>cfssl -initca</code> 自签根 CA</td> <td><code>kubernetes-ca.pem</code> / <code>kubernetes-ca-key.pem</code></td> <td>签发 K8s 组件证书</td> <td>4.2 → 4.4</td></tr>
+<tr><td>Kubernetes</td> <td><code>apiserver-csr.json</code> + kubernetes-ca</td> <td>kubernetes-ca 签发（server+client）</td> <td><code>apiserver.pem</code> / <code>apiserver-key.pem</code></td> <td>API Server TLS</td> <td>4.6</td></tr>
+<tr><td>Kubernetes</td> <td><code>manager-csr.json</code> + kubernetes-ca</td> <td>kubernetes-ca 签发（client）</td> <td><code>controller-manager.pem</code> / <code>controller-manager-key.pem</code></td> <td>controller-manager 认证</td> <td>4.8</td></tr>
+<tr><td>Kubernetes</td> <td><code>scheduler-csr.json</code> + kubernetes-ca</td> <td>kubernetes-ca 签发（client）</td> <td><code>scheduler.pem</code> / <code>scheduler-key.pem</code></td> <td>scheduler 认证</td> <td>4.9</td></tr>
+<tr><td>Kubernetes</td> <td><code>admin-csr.json</code> + kubernetes-ca</td> <td>kubernetes-ca 签发（client）</td> <td><code>admin.pem</code> / <code>admin-key.pem</code></td> <td>kubectl 管理员</td> <td>4.10</td></tr>
+<tr><td>Kubernetes</td> <td><code>kube-proxy-csr.json</code> + kubernetes-ca</td> <td>kubernetes-ca 签发（client）</td> <td><code>kube-proxy.pem</code> / <code>kube-proxy-key.pem</code></td> <td>kube-proxy 认证</td> <td>4.11</td></tr>
+<tr><td>etcd</td> <td><code>etcd-ca-csr.json</code></td> <td><code>cfssl -initca</code> 自签</td> <td><code>etcd-ca.pem</code> / <code>etcd-ca-key.pem</code></td> <td>签发 etcd 证书</td> <td>4.3</td></tr>
+<tr><td>etcd</td> <td><code>etcd-csr.json</code> + etcd-ca</td> <td>etcd-ca 签发（server+client）</td> <td><code>etcd.pem</code> / <code>etcd-key.pem</code></td> <td>etcd 节点间 TLS</td> <td>4.7</td></tr>
+<tr><td>聚合层</td> <td><code>front-proxy-ca-csr.json</code></td> <td><code>cfssl -initca</code> 自签</td> <td><code>front-proxy-ca.pem</code> / <code>front-proxy-ca-key.pem</code></td> <td>签发聚合层证书</td> <td>4.5</td></tr>
+<tr><td>聚合层</td> <td><code>front-proxy-client-csr.json</code> + front-proxy-ca</td> <td>front-proxy-ca 签发（client）</td> <td><code>front-proxy-client.pem</code> / <code>front-proxy-client-key.pem</code></td> <td>聚合 API 认证</td> <td>4.12</td></tr>
+<tr><td>SA</td> <td>—</td> <td><code>openssl genrsa</code> + <code>openssl rsa</code></td> <td><code>sa.key</code> / <code>sa.pub</code></td> <td>签名/验证 SA Token</td> <td>4.13</td></tr>
+</table></div>
+<blockquote><strong>说明</strong>: 执行顺序按章节编号 4.2 → 4.13，上表按 CA 体系分组便于理解签发关系；完整命令见各章节。<code>cfssljson -bare &lt;前缀&gt;</code> 除 <code>.pem</code> / <code>-key.pem</code> 外还会顺带生成 <code>.csr</code> 和 <code>.json</code> 中间文件，后续组件只使用 <code>.pem</code> 与 <code>-key.pem</code>。</blockquote>
+<blockquote><strong>设计要点</strong>:  <br>① etcd 使用独立 CA，即使 K8s CA 泄露也不会影响 etcd 安全  <br>② front-proxy-ca 是独立的聚合层 CA，apiserver 通过 front-proxy-client 证书代理外部 API 请求</blockquote>
+<h3 id='41-安装-cfssl-工具'>4.1 安装 cfssl 工具</h3>
+<div class='pre-wrap'><pre><code>wget https://v4.gh-proxy.org/https://github.com/cloudflare/cfssl/releases/download/v1.6.5/cfssl_1.6.5_linux_amd64
+wget https://v4.gh-proxy.org/https://github.com/cloudflare/cfssl/releases/download/v1.6.5/cfssljson_1.6.5_linux_amd64
+wget https://v4.gh-proxy.org/https://github.com/cloudflare/cfssl/releases/download/v1.6.5/cfssl-certinfo_1.6.5_linux_amd64
+
+chmod +x cfssl_*_linux_amd64
+mv cfssl_1.6.5_linux_amd64 /usr/local/bin/cfssl
+mv cfssljson_1.6.5_linux_amd64 /usr/local/bin/cfssljson
+mv cfssl-certinfo_1.6.5_linux_amd64 /usr/local/bin/cfssl-certinfo</code></pre></div>
+
+<h3 id='42-创建-CA-配置文件'>4.2 创建 CA 配置文件</h3>
+<p><strong>为什么要创建这个文件</strong>:</p>
+<p><code>ca-config.json</code> 不是证书，而是 cfssl 的<strong>签发规则配置文件</strong>，相当于给后面所有证书申请定的一套"统一模板"。cfssl 在签发每张证书时都通过 <code>-config=ca-config.json -profile=kubernetes</code> 读取它，并按里面的规则决定：</p>
+<ul>
+<li><strong>有效期</strong>：证书签发后多长时间到期；</li>
+<li><strong>用途</strong>：证书允许做什么（写入证书的 X.509 扩展 <code>usages</code>）。</li>
+</ul>
+<p><strong>ca-config.json</strong>（所有证书共用）:</p>
+<div class='pre-wrap'><pre><code>mkdir -p /etc/kubernetes/pki
+cat &gt; /etc/kubernetes/pki/ca-config.json &lt;&lt; EOF
+{
+  "signing": {
+    "default": {
+      "expiry": "876000h"
+    },
+    "profiles": {
+      "kubernetes": {
+        "usages": ["signing", "key encipherment", "server auth", "client auth"],
+        "expiry": "876000h"
+      }
+    }
+  }
+}
+EOF</code></pre></div>
+
+<p><strong>字段说明</strong>:</p>
+<ul>
+<li><code>signing.default.expiry</code>：未指定 profile 时使用的默认有效期，<code>876000h</code> = 100 年（8760h = 1 年）；</li>
+<li><code>profiles.kubernetes</code>：定义了一套名为 <code>kubernetes</code> 的签发规则，后续命令用 <code>-profile=kubernetes</code> 选择它；</li>
+<li><code>usages</code>：证书允许的用途——</li>
+<p>  - <code>server auth</code>：可作 TLS 服务端证书（如 apiserver 对外提供 HTTPS）；</p>
+<p>  - <code>client auth</code>：可作 TLS 客户端证书（如 apiserver 访问 etcd、各组件访问 apiserver）；</p>
+<p>  - <code>signing</code> / <code>key encipherment</code>：签名与密钥加密用途。</p>
+</ul>
+<p><strong>怎么被使用</strong>:</p>
+<p>该配置覆盖后续所有证书申请（apiserver、controller-manager、scheduler、admin、kube-proxy、etcd、front-proxy-client）；etcd 证书使用复制到 <code>/etc/etcd/ssl/</code> 的同一份配置（见 4.3）。所有证书共用一份，好处是统一管理——以后想改有效期或用途，只需修改这一个文件，不用逐个改动 CSR。</p>
+<blockquote><strong>一句话类比</strong>: <code>ca-csr.json</code> 是"申请材料"（我是谁、用什么算法），<code>ca-config.json</code> 是"审批规则"（签发的证书有效期多久、允许哪些用途），<code>kubernetes-ca.pem / kubernetes-ca-key.pem</code> 是"印章"（CA 私钥实际签发）。</blockquote>
+<h3 id='43-生成-etcd-CA独立-CA'>4.3 生成 etcd CA（独立 CA）</h3>
+<p><strong>etcd-ca-csr.json</strong>:</p>
+<div class='pre-wrap'><pre><code>mkdir -p /etc/etcd/ssl
+cat &gt; /etc/etcd/ssl/etcd-ca-csr.json &lt;&lt; EOF
+{
+  "CN": "etcd",
+  "key": {
+    "algo": "rsa",
+    "size": 2048
+  },
+  "names": [
+    {
+      "C": "CN",
+      "ST": "Beijing",
+      "L": "Beijing",
+      "O": "etcd",
+      "OU": "Etcd Security"
+    }
+  ],
+  "ca": {
+    "expiry": "876000h"
+  }
+}
+EOF</code></pre></div>
+
+<div class='pre-wrap'><pre><code>mkdir -p /etc/etcd/ssl
+
+# 复制 ca-config.json 到 etcd 目录
+cp /etc/kubernetes/pki/ca-config.json /etc/etcd/ssl/
+
+# 生成 etcd CA
+cfssl gencert -initca /etc/etcd/ssl/etcd-ca-csr.json | cfssljson -bare /etc/etcd/ssl/etcd-ca</code></pre></div>
+
+<h3 id='44-生成-Kubernetes-CA'>4.4 生成 Kubernetes CA</h3>
+<p><strong>kubernetes-ca-csr.json</strong>（实际部署使用的原始模板）:</p>
+<div class='pre-wrap'><pre><code>cat &gt; /etc/kubernetes/pki/kubernetes-ca-csr.json &lt;&lt; EOF
+{
+  "CN": "kubernetes",
+  "key": {
+    "algo": "rsa",
+    "size": 2048
+  },
+  "names": [
+    {
+      "C": "CN",
+      "ST": "Beijing",
+      "L": "Beijing",
+      "O": "Kubernetes",
+      "OU": "Kubernetes-manual"
+    }
+  ],
+  "ca": {
+    "expiry": "876000h"
+  }
+}
+EOF</code></pre></div>
+
+<div class='pre-wrap'><pre><code>cfssl gencert -initca /etc/kubernetes/pki/kubernetes-ca-csr.json | cfssljson -bare /etc/kubernetes/pki/kubernetes-ca</code></pre></div>
+
+<h3 id='45-生成-front-proxy-CA'>4.5 生成 front-proxy CA</h3>
+<p><strong>front-proxy-ca-csr.json</strong>:</p>
+<div class='pre-wrap'><pre><code>cat &gt; /etc/kubernetes/pki/front-proxy-ca-csr.json &lt;&lt; EOF
+{
+  "CN": "front-proxy-ca",
+  "key": {
+     "algo": "rsa",
+     "size": 2048
+  },
+  "ca": {
+    "expiry": "876000h"
+  }
+}
+EOF</code></pre></div>
+
+<blockquote>⚠️ 原始部署中 CN 为 <code>kubernetes</code>，与根 CA 同名易混淆，文档已修正为 <code>front-proxy-ca</code></blockquote>
+<div class='pre-wrap'><pre><code>cfssl gencert -initca /etc/kubernetes/pki/front-proxy-ca-csr.json | cfssljson -bare /etc/kubernetes/pki/front-proxy-ca</code></pre></div>
+
+<h3 id='46-生成-apiserver-证书'>4.6 生成 apiserver 证书</h3>
+<p><strong>apiserver-csr.json</strong>（实际部署使用的原始模板）:</p>
+<div class='pre-wrap'><pre><code>cat &gt; /etc/kubernetes/pki/apiserver-csr.json &lt;&lt; EOF
+{
+  "CN": "kube-apiserver",
+  "hosts": [
+    "${CLUSTER_SERVICE_IP}",
+    "127.0.0.1",
+    "${MASTER01_IP}",
+    "${MASTER02_IP}",
+    "${MASTER03_IP}",
+    "${NODE01_IP}",
+    "kubernetes",
+    "kubernetes.default",
+    "kubernetes.default.svc",
+    "kubernetes.default.svc.cluster",
+    "kubernetes.default.svc.cluster.local"
+  ],
+  "key": {
+    "algo": "rsa",
+    "size": 2048
+  },
+  "names": [
+    {
+      "C": "CN",
+      "ST": "Beijing",
+      "L": "Beijing",
+      "O": "Kubernetes",
+      "OU": "Kubernetes-manual"
+    }
+  ]
+}
+EOF</code></pre></div>
+
+<div class='pre-wrap'><pre><code>cfssl gencert \
+  -ca=/etc/kubernetes/pki/kubernetes-ca.pem \
+  -ca-key=/etc/kubernetes/pki/kubernetes-ca-key.pem \
+  -config=/etc/kubernetes/pki/ca-config.json \
+  -profile=kubernetes \
+  /etc/kubernetes/pki/apiserver-csr.json | cfssljson -bare /etc/kubernetes/pki/apiserver</code></pre></div>
+
+<h3 id='47-生成-etcd-节点证书'>4.7 生成 etcd 节点证书</h3>
+<p><strong>etcd-csr.json</strong>:</p>
+<div class='pre-wrap'><pre><code>cat &gt; /etc/etcd/ssl/etcd-csr.json &lt;&lt; EOF
+{
+  "CN": "etcd",
+  "hosts": [
+    "127.0.0.1",
+    "${MASTER01_NAME}",
+    "${MASTER02_NAME}",
+    "${MASTER03_NAME}",
+    "${MASTER01_IP}",
+    "${MASTER02_IP}",
+    "${MASTER03_IP}"
+  ],
+  "key": {
+    "algo": "rsa",
+    "size": 2048
+  },
+  "names": [
+    {
+      "C": "CN",
+      "ST": "Beijing",
+      "L": "Beijing",
+      "O": "etcd",
+      "OU": "Etcd Security"
+    }
+  ]
+}
+EOF</code></pre></div>
+
+<div class='pre-wrap'><pre><code>cfssl gencert \
+  -ca=/etc/etcd/ssl/etcd-ca.pem \
+  -ca-key=/etc/etcd/ssl/etcd-ca-key.pem \
+  -config=/etc/etcd/ssl/ca-config.json \
+  -profile=kubernetes \
+  /etc/etcd/ssl/etcd-csr.json \
+  | cfssljson -bare /etc/etcd/ssl/etcd</code></pre></div>
+
+<h3 id='48-生成-controller-manager-证书'>4.8 生成 controller-manager 证书</h3>
+<p><strong>manager-csr.json</strong>（实际部署使用的原始模板）:</p>
+<div class='pre-wrap'><pre><code>cat &gt; /etc/kubernetes/pki/manager-csr.json &lt;&lt; EOF
+{
+  "CN": "system:kube-controller-manager",
+  "key": {
+    "algo": "rsa",
+    "size": 2048
+  },
+  "names": [
+    {
+      "C": "CN",
+      "ST": "Beijing",
+      "L": "Beijing",
+      "O": "system:kube-controller-manager",
+      "OU": "Kubernetes-manual"
+    }
+  ]
+}
+EOF</code></pre></div>
+
+<div class='pre-wrap'><pre><code>cfssl gencert \
+  -ca=/etc/kubernetes/pki/kubernetes-ca.pem \
+  -ca-key=/etc/kubernetes/pki/kubernetes-ca-key.pem \
+  -config=/etc/kubernetes/pki/ca-config.json \
+  -profile=kubernetes \
+  /etc/kubernetes/pki/manager-csr.json \
+  | cfssljson -bare /etc/kubernetes/pki/controller-manager</code></pre></div>
+
+<h3 id='49-生成-scheduler-证书'>4.9 生成 scheduler 证书</h3>
+<p><strong>scheduler-csr.json</strong>（实际部署使用的原始模板）:</p>
+<div class='pre-wrap'><pre><code>cat &gt; /etc/kubernetes/pki/scheduler-csr.json &lt;&lt; EOF
+{
+  "CN": "system:kube-scheduler",
+  "key": {
+    "algo": "rsa",
+    "size": 2048
+  },
+  "names": [
+    {
+      "C": "CN",
+      "ST": "Beijing",
+      "L": "Beijing",
+      "O": "system:kube-scheduler",
+      "OU": "Kubernetes-manual"
+    }
+  ]
+}
+EOF</code></pre></div>
+
+<div class='pre-wrap'><pre><code>cfssl gencert \
+  -ca=/etc/kubernetes/pki/kubernetes-ca.pem \
+  -ca-key=/etc/kubernetes/pki/kubernetes-ca-key.pem \
+  -config=/etc/kubernetes/pki/ca-config.json \
+  -profile=kubernetes \
+  /etc/kubernetes/pki/scheduler-csr.json \
+  | cfssljson -bare /etc/kubernetes/pki/scheduler</code></pre></div>
+
+<h3 id='410-生成-admin-客户端证书'>4.10 生成 admin 客户端证书</h3>
+<p><strong>admin-csr.json</strong>（实际部署使用的原始模板）:</p>
+<div class='pre-wrap'><pre><code>cat &gt; /etc/kubernetes/pki/admin-csr.json &lt;&lt; EOF
+{
+  "CN": "admin",
+  "key": {
+    "algo": "rsa",
+    "size": 2048
+  },
+  "names": [
+    {
+      "C": "CN",
+      "ST": "Beijing",
+      "L": "Beijing",
+      "O": "system:masters",
+      "OU": "Kubernetes-manual"
+    }
+  ]
+}
+EOF</code></pre></div>
+
+<div class='pre-wrap'><pre><code>cfssl gencert \
+  -ca=/etc/kubernetes/pki/kubernetes-ca.pem \
+  -ca-key=/etc/kubernetes/pki/kubernetes-ca-key.pem \
+  -config=/etc/kubernetes/pki/ca-config.json \
+  -profile=kubernetes \
+  /etc/kubernetes/pki/admin-csr.json \
+  | cfssljson -bare /etc/kubernetes/pki/admin</code></pre></div>
+
+<h3 id='411-生成-kube-proxy-证书'>4.11 生成 kube-proxy 证书</h3>
+<p><strong>kube-proxy-csr.json</strong>（实际部署使用的原始模板）:</p>
+<div class='pre-wrap'><pre><code>cat &gt; /etc/kubernetes/pki/kube-proxy-csr.json &lt;&lt; EOF
+{
+  "CN": "system:kube-proxy",
+  "key": {
+    "algo": "rsa",
+    "size": 2048
+  },
+  "names": [
+    {
+      "C": "CN",
+      "ST": "Beijing",
+      "L": "Beijing",
+      "O": "system:kube-proxy",
+      "OU": "Kubernetes-manual"
+    }
+  ]
+}
+EOF</code></pre></div>
+
+<div class='pre-wrap'><pre><code>cfssl gencert \
+  -ca=/etc/kubernetes/pki/kubernetes-ca.pem \
+  -ca-key=/etc/kubernetes/pki/kubernetes-ca-key.pem \
+  -config=/etc/kubernetes/pki/ca-config.json \
+  -profile=kubernetes \
+  /etc/kubernetes/pki/kube-proxy-csr.json \
+  | cfssljson -bare /etc/kubernetes/pki/kube-proxy</code></pre></div>
+
+<h3 id='412-生成-front-proxy-client-证书'>4.12 生成 front-proxy-client 证书</h3>
+<p><strong>front-proxy-client-csr.json</strong>（实际部署使用的原始模板）:</p>
+<div class='pre-wrap'><pre><code>cat &gt; /etc/kubernetes/pki/front-proxy-client-csr.json &lt;&lt; EOF
+{
+  "CN": "front-proxy-client",
+  "key": {
+     "algo": "rsa",
+     "size": 2048
+  }
+}
+EOF</code></pre></div>
+
+<div class='pre-wrap'><pre><code>cfssl gencert \
+  -ca=/etc/kubernetes/pki/front-proxy-ca.pem \
+  -ca-key=/etc/kubernetes/pki/front-proxy-ca-key.pem \
+  -config=/etc/kubernetes/pki/ca-config.json \
+  -profile=kubernetes \
+  /etc/kubernetes/pki/front-proxy-client-csr.json \
+  | cfssljson -bare /etc/kubernetes/pki/front-proxy-client</code></pre></div>
+
+<h3 id='413-生成-Service-Account-密钥对'>4.13 生成 Service Account 密钥对</h3>
+<div class='pre-wrap'><pre><code>openssl genrsa -out /etc/kubernetes/pki/sa.key 2048
+openssl rsa -in /etc/kubernetes/pki/sa.key -pubout -out /etc/kubernetes/pki/sa.pub</code></pre></div>
+
+<h3 id='414-软链接-etcd-证书'>4.14 软链接 etcd 证书</h3>
+<div class='pre-wrap'><pre><code>mkdir -p /etc/kubernetes/pki/etcd
+ln -s /etc/etcd/ssl/etcd-ca.pem /etc/kubernetes/pki/etcd/etcd-ca.pem
+ln -s /etc/etcd/ssl/etcd.pem /etc/kubernetes/pki/etcd/etcd.pem
+ln -s /etc/etcd/ssl/etcd-key.pem /etc/kubernetes/pki/etcd/etcd-key.pem</code></pre></div>
+
+<h3 id='415-分发证书到各节点'>4.15 分发证书到各节点</h3>
+<div class='pre-wrap'><pre><code># 分发到 master-002（先建目录，直接用绝对路径拷贝，最后重建 etcd 证书软链接）
+ssh ${MASTER02_IP} "mkdir -p /etc/kubernetes/pki/etcd /etc/etcd/ssl"
+scp /etc/kubernetes/pki/*.pem /etc/kubernetes/pki/sa.key /etc/kubernetes/pki/*.json ${MASTER02_IP}:/etc/kubernetes/pki/
+scp /etc/etcd/ssl/* ${MASTER02_IP}:/etc/etcd/ssl/
+ssh ${MASTER02_IP} "ln -sf /etc/etcd/ssl/etcd-ca.pem /etc/kubernetes/pki/etcd/etcd-ca.pem; ln -sf /etc/etcd/ssl/etcd.pem /etc/kubernetes/pki/etcd/etcd.pem; ln -sf /etc/etcd/ssl/etcd-key.pem /etc/kubernetes/pki/etcd/etcd-key.pem"
+
+# 分发到 master-003
+ssh ${MASTER03_IP} "mkdir -p /etc/kubernetes/pki/etcd /etc/etcd/ssl"
+scp /etc/kubernetes/pki/*.pem /etc/kubernetes/pki/sa.key /etc/kubernetes/pki/*.json ${MASTER03_IP}:/etc/kubernetes/pki/
+scp /etc/etcd/ssl/* ${MASTER03_IP}:/etc/etcd/ssl/
+ssh ${MASTER03_IP} "ln -sf /etc/etcd/ssl/etcd-ca.pem /etc/kubernetes/pki/etcd/etcd-ca.pem; ln -sf /etc/etcd/ssl/etcd.pem /etc/kubernetes/pki/etcd/etcd.pem; ln -sf /etc/etcd/ssl/etcd-key.pem /etc/kubernetes/pki/etcd/etcd-key.pem"
+
+# 分发到 node-001（kubelet 用 bootstrap token 认证；kube-proxy 需要自己的客户端证书）
+ssh ${NODE01_IP} "mkdir -p /etc/kubernetes/pki"
+scp /etc/kubernetes/pki/kubernetes-ca.pem /etc/kubernetes/pki/kube-proxy.pem /etc/kubernetes/pki/kube-proxy-key.pem ${NODE01_IP}:/etc/kubernetes/pki/</code></pre></div>
+
+<h3 id='416-证书清单'>4.16 证书清单</h3>
+<div class='table-wrap'><table>
+<thead>
+<tr><th>证书/密钥</th> <th>颁发者</th> <th>使用者</th> <th>用途</th></tr>
+<tr><td>kubernetes-ca.pem / kubernetes-ca-key.pem</td> <td>自签</td> <td>kubernetes</td> <td>Kubernetes 根 CA</td></tr>
+<tr><td>etcd-ca.pem / etcd-ca-key.pem</td> <td>自签</td> <td>etcd</td> <td>etcd 专用 CA</td></tr>
+<tr><td>front-proxy-ca.pem / front-proxy-ca-key.pem</td> <td>自签</td> <td>front-proxy-ca</td> <td>API 聚合层 CA</td></tr>
+<tr><td>apiserver.pem</td> <td>kubernetes-ca</td> <td>kube-apiserver</td> <td>API Server TLS (含所有节点 IP)</td></tr>
+<tr><td>etcd.pem</td> <td>etcd-ca</td> <td>etcd</td> <td>etcd 节点间 TLS 通信</td></tr>
+<tr><td>controller-manager.pem</td> <td>kubernetes-ca</td> <td>system:kube-controller-manager</td> <td>Controller Manager 客户端认证</td></tr>
+<tr><td>scheduler.pem</td> <td>kubernetes-ca</td> <td>system:kube-scheduler</td> <td>Scheduler 客户端认证</td></tr>
+<tr><td>admin.pem</td> <td>kubernetes-ca</td> <td>admin (O=system:masters)</td> <td>kubectl 管理员</td></tr>
+<tr><td>kube-proxy.pem</td> <td>kubernetes-ca</td> <td>system:kube-proxy</td> <td>kube-proxy 客户端认证</td></tr>
+<tr><td>front-proxy-client.pem</td> <td>front-proxy-ca</td> <td>front-proxy-client</td> <td>API 聚合代理</td></tr>
+<tr><td>sa.key / sa.pub</td> <td>openssl</td> <td>—</td> <td>Service Account Token 签名</td></tr>
+</table></div>
+<hr>
+<h2 id='5-部署-etcd-集群3-个-master-节点'>5. 部署 etcd 集群（3 个 master 节点）</h2>
+<h3 id='51-下载并安装-etcd'>5.1 下载并安装 etcd</h3>
+<div class='pre-wrap'><pre><code>wget https://v4.gh-proxy.org/https://github.com/etcd-io/etcd/releases/download/v3.7.1/etcd-v3.7.1-linux-amd64.tar.gz
+tar xzf etcd-v3.7.1-linux-amd64.tar.gz
+cp etcd-v3.7.1-linux-amd64/{etcd,etcdctl,etcdutl} /usr/local/bin/</code></pre></div>
+
+<h3 id='52-创建-etcd-配置文件'>5.2 创建 etcd 配置文件</h3>
+<blockquote>主机名和本机 IP 由 <code>NODE_NAME</code>、<code>NODE_IP</code> 两个变量自动获取（每台节点各自不同），<code>initial-cluster</code> 使用顶部部署变量 <code>${ETCD_INITIAL_CLUSTER}</code>（由 <code>${MASTER01_IP}</code>、<code>${MASTER02_IP}</code>、<code>${MASTER03_IP}</code> 组成）。</blockquote>
+<div class='pre-wrap'><pre><code># 获取本机 IP 和主机名
+NODE_IP=$(hostname -I | awk '{print $1}')
+NODE_NAME=$(hostname)
+
+cat &gt; /etc/etcd/etcd.config.yml &lt;&lt; EOF
+name: '${NODE_NAME}'
+data-dir: /var/lib/etcd
+wal-dir: /var/lib/etcd/wal
+snapshot-count: 5000
+heartbeat-interval: 100
+election-timeout: 1000
+quota-backend-bytes: 0
+listen-peer-urls: 'https://${NODE_IP}:${ETCD_PEER_PORT}'
+listen-client-urls: 'https://${NODE_IP}:${ETCD_CLIENT_PORT},http://127.0.0.1:${ETCD_CLIENT_PORT}'
+max-snapshots: 3
+max-wals: 5
+initial-advertise-peer-urls: 'https://${NODE_IP}:${ETCD_PEER_PORT}'
+advertise-client-urls: 'https://${NODE_IP}:${ETCD_CLIENT_PORT}'
+initial-cluster: '${ETCD_INITIAL_CLUSTER}'
+initial-cluster-token: 'etcd-k8s-cluster'
+initial-cluster-state: 'new'
+strict-reconfig-check: false
+enable-v2: true
+enable-pprof: true
+client-transport-security:
+  cert-file: '/etc/kubernetes/pki/etcd/etcd.pem'
+  key-file: '/etc/kubernetes/pki/etcd/etcd-key.pem'
+  client-cert-auth: true
+  trusted-ca-file: '/etc/kubernetes/pki/etcd/etcd-ca.pem'
+  auto-tls: true
+peer-transport-security:
+  cert-file: '/etc/kubernetes/pki/etcd/etcd.pem'
+  key-file: '/etc/kubernetes/pki/etcd/etcd-key.pem'
+  peer-client-cert-auth: true
+  trusted-ca-file: '/etc/kubernetes/pki/etcd/etcd-ca.pem'
+  auto-tls: true
+EOF</code></pre></div>
+
+<blockquote>💡 三台 master 节点执行完全相同的命令，<code>NODE_IP=$(hostname -I | awk '{print $1}')</code> 和 <code>NODE_NAME=$(hostname)</code> 会自动获取各自的值，heredoc 中的 <code>${NODE_IP}</code>、<code>${NODE_NAME}</code> 写入时展开成本机实际值。</blockquote>
+<h3 id='53-创建-etcd-systemd-服务'>5.3 创建 etcd systemd 服务</h3>
+<div class='pre-wrap'><pre><code>cat &gt; /usr/lib/systemd/system/etcd.service &lt;&lt; 'EOF'
+[Unit]
+Description=Etcd Service
+Documentation=https://coreos.com/etcd/docs/latest/
+After=network.target
+
+[Service]
+Type=notify
+ExecStart=/usr/local/bin/etcd --config-file=/etc/etcd/etcd.config.yml
+Restart=on-failure
+RestartSec=10
+LimitNOFILE=65536
+
+[Install]
+WantedBy=multi-user.target
+Alias=etcd3.service
+EOF</code></pre></div>
+
+<h3 id='54-创建数据目录'>5.4 创建数据目录</h3>
+<div class='pre-wrap'><pre><code>mkdir -p /var/lib/etcd/wal
+chmod 700 /var/lib/etcd</code></pre></div>
+
+<blockquote>📌 containerd 已在 2.5 节启动。etcd 和其他服务将在第 7 章末尾统一 <code>daemon-reload</code> 并按依赖顺序启动。</blockquote>
+<blockquote><strong>⚠️ 注意</strong>: etcd 集群初始化的 <code>initial-cluster-state: new</code> 要求所有节点同时启动或依次启动等待 peer 连接。如果某个节点启动失败，确保数据目录为空再重试。</blockquote>
+<h3 id='55-验证-etcd-集群'>5.5 验证 etcd 集群</h3>
+<div class='pre-wrap'><pre><code># 查看集群成员
+etcdctl member list \
+  --cacert=/etc/etcd/ssl/etcd-ca.pem \
+  --cert=/etc/etcd/ssl/etcd.pem \
+  --key=/etc/etcd/ssl/etcd-key.pem
+
+# 查看集群状态
+etcdctl endpoint status \
+  --endpoints=${ETCD_ENDPOINTS} \
+  --cacert=/etc/etcd/ssl/etcd-ca.pem \
+  --cert=/etc/etcd/ssl/etcd.pem \
+  --key=/etc/etcd/ssl/etcd-key.pem</code></pre></div>
+
+<p><strong>使用表格格式输出（更直观）</strong>:</p>
+<div class='pre-wrap'><pre><code>export ETCDCTL_API=3
+etcdctl --endpoints="${ETCD_ENDPOINTS}" \
+  --cacert=/etc/kubernetes/pki/etcd/etcd-ca.pem \
+  --cert=/etc/kubernetes/pki/etcd/etcd.pem \
+  --key=/etc/kubernetes/pki/etcd/etcd-key.pem \
+  endpoint status --write-out=table</code></pre></div>
+
+<p><img src="images/etcd-status.png" alt="etcd 集群状态示例（endpoint status --write-out=table）" title="双击放大"></p>
+<p><strong>预期输出示例</strong>:</p>
+<div class='pre-wrap'><pre><code>https://10.0.0.193:2379, 1a04e667bab2375f, 3.7.1, 9.2 MB, 4.6 MB, 50%, 2.1 GB, false
+https://10.0.0.194:2379, dacf5b47e37ed718, 3.7.1, 8.9 MB, 4.6 MB, 49%, 2.1 GB, false
+https://10.0.0.195:2379, a954eed09cea3702, 3.7.1, 9.2 MB, 4.6 MB, 50%, 2.1 GB, true  ← leader</code></pre></div>
+
+<hr>
+<h2 id='6-部署-Master-组件3-个-master-节点'>6. 部署 Master 组件（3 个 master 节点）</h2>
+<h3 id='61-创建-kubeconfig-文件'>6.1 创建 kubeconfig 文件</h3>
+<div class='pre-wrap'><pre><code>cd /etc/kubernetes
+
+# 辅助函数：快速创建 kubeconfig
+create_kubeconfig() {
+  local user=$1 cert=$2 key=$3 output=$4
+  kubectl config set-cluster kubernetes \
+    --certificate-authority=pki/kubernetes-ca.pem \
+    --embed-certs=true \
+    --server=${APISERVER_URL} \
+    --kubeconfig=${output}
+  kubectl config set-credentials ${user} \
+    --client-certificate=${cert} \
+    --client-key=${key} \
+    --embed-certs=true \
+    --kubeconfig=${output}
+  kubectl config set-context default \
+    --cluster=kubernetes \
+    --user=${user} \
+    --kubeconfig=${output}
+  kubectl config use-context default --kubeconfig=${output}
+}
+
+# create_kubeconfig &lt;用户名&gt; &lt;客户端证书&gt; &lt;客户端私钥&gt; &lt;输出 kubeconfig&gt;
+# 组件 kubeconfig
+create_kubeconfig \
+  system:kube-controller-manager \
+  pki/controller-manager.pem \
+  pki/controller-manager-key.pem \
+  controller-manager.kubeconfig
+create_kubeconfig \
+  system:kube-scheduler \
+  pki/scheduler.pem \
+  pki/scheduler-key.pem \
+  scheduler.kubeconfig
+create_kubeconfig \
+  admin \
+  pki/admin.pem \
+  pki/admin-key.pem \
+  admin.kubeconfig
+
+# 管理员复制到 HOME
+mkdir -p ~/.kube
+cp admin.kubeconfig ~/.kube/config</code></pre></div>
+
+<h3 id='62-kube-apiserver-systemd-服务'>6.2 kube-apiserver systemd 服务</h3>
+<blockquote><strong>变量说明</strong>: <code>--advertise-address</code> 使用本机变量 <code>NODE_IP</code>（每台节点自动获取各自 IP），<code>--etcd-servers</code> 和 <code>--service-cluster-ip-range</code> 可在顶部部署变量中统一修改。</blockquote>
+<div class='pre-wrap'><pre><code># 获取本机 IP（与 5.2 一致，每台节点自动取各自的值）
+NODE_IP=$(hostname -I | awk '{print $1}')
+
+cat &gt; /usr/lib/systemd/system/kube-apiserver.service &lt;&lt; EOF
+[Unit]
+Description=Kubernetes API Server
+Documentation=https://github.com/kubernetes/kubernetes
+After=network.target
+
+[Service]
+ExecStart=/usr/local/bin/kube-apiserver \\
+  --v=2  \\
+  --allow-privileged=true  \\
+  --bind-address=0.0.0.0  \\
+  --secure-port=${APISERVER_PORT}  \\
+  --advertise-address=${NODE_IP} \\
+  --service-cluster-ip-range=${SERVICE_CIDR}  \\
+  --service-node-port-range=${SERVICE_NODE_PORT_RANGE}  \\
+  --etcd-servers=${ETCD_ENDPOINTS} \\
+  --etcd-cafile=/etc/etcd/ssl/etcd-ca.pem  \\
+  --etcd-certfile=/etc/etcd/ssl/etcd.pem  \\
+  --etcd-keyfile=/etc/etcd/ssl/etcd-key.pem  \\
+  --client-ca-file=/etc/kubernetes/pki/kubernetes-ca.pem  \\
+  --tls-cert-file=/etc/kubernetes/pki/apiserver.pem  \\
+  --tls-private-key-file=/etc/kubernetes/pki/apiserver-key.pem  \\
+  --kubelet-client-certificate=/etc/kubernetes/pki/apiserver.pem  \\
+  --kubelet-client-key=/etc/kubernetes/pki/apiserver-key.pem  \\
+  --service-account-key-file=/etc/kubernetes/pki/sa.pub  \\
+  --service-account-signing-key-file=/etc/kubernetes/pki/sa.key  \\
+  --service-account-issuer=https://kubernetes.default.svc.${CLUSTER_DOMAIN} \\
+  --kubelet-preferred-address-types=InternalIP,ExternalIP,Hostname  \\
+  --enable-admission-plugins=NamespaceLifecycle,LimitRanger,ServiceAccount,DefaultStorageClass,DefaultTolerationSeconds,NodeRestriction,ResourceQuota  \\
+  --authorization-mode=Node,RBAC  \\
+  --enable-bootstrap-token-auth=true  \\
+  --requestheader-client-ca-file=/etc/kubernetes/pki/front-proxy-ca.pem  \\
+  --proxy-client-cert-file=/etc/kubernetes/pki/front-proxy-client.pem  \\
+  --proxy-client-key-file=/etc/kubernetes/pki/front-proxy-client-key.pem  \\
+  --requestheader-allowed-names=front-proxy-client  \\
+  --requestheader-group-headers=X-Remote-Group  \\
+  --requestheader-extra-headers-prefix=X-Remote-Extra-  \\
+  --requestheader-username-headers=X-Remote-User
+
+Restart=on-failure
+RestartSec=10s
+LimitNOFILE=65535
+
+[Install]
+WantedBy=multi-user.target
+EOF</code></pre></div>
+
+<blockquote><strong>提示</strong>: 使用 <code>&lt;&lt; EOF</code>（不带引号）确保 <code>${}</code> 变量被展开。<code>NODE_IP=$(hostname -I | awk '{print $1}')</code> 自动获取本机 IP，写入时 <code>${NODE_IP}</code> 展开为实际 IP。</blockquote>
+<h3 id='63-kube-controller-manager-systemd-服务'>6.3 kube-controller-manager systemd 服务</h3>
+<div class='pre-wrap'><pre><code>cat &gt; /usr/lib/systemd/system/kube-controller-manager.service &lt;&lt; EOF
+[Unit]
+Description=Kubernetes Controller Manager
+Documentation=https://github.com/kubernetes/kubernetes
+After=network.target
+
+[Service]
+ExecStart=/usr/local/bin/kube-controller-manager \\
+  --v=2 \\
+  --bind-address=127.0.0.1 \\
+  --root-ca-file=/etc/kubernetes/pki/kubernetes-ca.pem \\
+  --cluster-signing-cert-file=/etc/kubernetes/pki/kubernetes-ca.pem \\
+  --cluster-signing-key-file=/etc/kubernetes/pki/kubernetes-ca-key.pem \\
+  --service-account-private-key-file=/etc/kubernetes/pki/sa.key \\
+  --kubeconfig=/etc/kubernetes/controller-manager.kubeconfig \\
+  --leader-elect=true \\
+  --use-service-account-credentials=true \\
+  --node-monitor-grace-period=40s \\
+  --node-monitor-period=5s \\
+  --controllers=*,bootstrapsigner,tokencleaner \\
+  --allocate-node-cidrs=true \\
+  --cluster-cidr=${POD_CIDR} \\
+  --requestheader-client-ca-file=/etc/kubernetes/pki/front-proxy-ca.pem \\
+  --node-cidr-mask-size=24
+
+Restart=always
+RestartSec=10s
+
+[Install]
+WantedBy=multi-user.target
+EOF</code></pre></div>
+
+<h3 id='64-kube-scheduler-systemd-服务'>6.4 kube-scheduler systemd 服务</h3>
+<div class='pre-wrap'><pre><code>cat &gt; /usr/lib/systemd/system/kube-scheduler.service &lt;&lt; 'EOF'
+[Unit]
+Description=Kubernetes Scheduler
+Documentation=https://github.com/kubernetes/kubernetes
+After=network.target
+
+[Service]
+ExecStart=/usr/local/bin/kube-scheduler \
+  --v=2 \
+  --bind-address=127.0.0.1 \
+  --leader-elect=true \
+  --kubeconfig=/etc/kubernetes/scheduler.kubeconfig
+
+Restart=always
+RestartSec=10s
+
+[Install]
+WantedBy=multi-user.target
+EOF</code></pre></div>
+
+<hr>
+<h2 id='7-部署-kubelet-和-kube-proxy所有节点'>7. 部署 kubelet 和 kube-proxy（所有节点）</h2>
+<h3 id='71-创建-kubelet-配置文件'>7.1 创建 kubelet 配置文件</h3>
+<p><strong>所有节点</strong> (<code>/etc/kubernetes/kubelet-conf.yml</code>):</p>
+<div class='pre-wrap'><pre><code>cat &gt; /etc/kubernetes/kubelet-conf.yml &lt;&lt; EOF
+apiVersion: kubelet.config.k8s.io/v1beta1
+kind: KubeletConfiguration
+cgroupDriver: systemd
+containerRuntimeEndpoint: unix:///run/containerd/containerd.sock
+clusterDNS:
+  - ${CLUSTER_DNS_IP}
+clusterDomain: ${CLUSTER_DOMAIN}
+maxPods: 110
+rotateCertificates: true
+serializeImagePulls: true
+evictionHard:
+  imagefs.available: 15%
+  memory.available: 100Mi
+  nodefs.available: 10%
+  nodefs.inodesFree: 5%
+containerLogMaxSize: 10Mi
+containerLogMaxFiles: 5
+EOF</code></pre></div>
+
+<h3 id='72-创建-bootstrap-kubeconfig所有节点'>7.2 创建 bootstrap kubeconfig（所有节点）</h3>
+<div class='pre-wrap'><pre><code>cd /etc/kubernetes
+kubectl config set-cluster kubernetes \
+  --certificate-authority=pki/kubernetes-ca.pem \
+  --embed-certs=true \
+  --server=${APISERVER_URL} \
+  --kubeconfig=bootstrap-kubelet.kubeconfig
+
+kubectl config set-credentials kubelet-bootstrap \
+  --token=c8ad9c.2e4d610cf3e7426e \
+  --kubeconfig=bootstrap-kubelet.kubeconfig
+
+kubectl config set-context default \
+  --cluster=kubernetes \
+  --user=kubelet-bootstrap \
+  --kubeconfig=bootstrap-kubelet.kubeconfig
+
+kubectl config use-context default \
+  --kubeconfig=bootstrap-kubelet.kubeconfig</code></pre></div>
+
+<h3 id='73-创建-kubelet-systemd-服务'>7.3 创建 kubelet systemd 服务</h3>
+<div class='pre-wrap'><pre><code>cat &gt; /usr/lib/systemd/system/kubelet.service &lt;&lt; 'EOF'
+[Unit]
+Description=Kubernetes Kubelet
+Documentation=https://github.com/kubernetes/kubernetes
+
+[Service]
+ExecStart=/usr/local/bin/kubelet \
+  --bootstrap-kubeconfig=/etc/kubernetes/bootstrap-kubelet.kubeconfig  \
+  --kubeconfig=/etc/kubernetes/kubelet.kubeconfig \
+  --config=/etc/kubernetes/kubelet-conf.yml \
+  --node-labels=node.kubernetes.io/node=
+[Install]
+WantedBy=multi-user.target
+EOF</code></pre></div>
+
+<h3 id='74-创建-kube-proxy-配置文件所有节点'>7.4 创建 kube-proxy 配置文件（所有节点）</h3>
+<div class='pre-wrap'><pre><code>cat &gt; /etc/kubernetes/kube-proxy.yaml &lt;&lt; EOF
+apiVersion: kubeproxy.config.k8s.io/v1alpha1
+kind: KubeProxyConfiguration
+bindAddress: 0.0.0.0
+clientConnection:
+  kubeconfig: /etc/kubernetes/kube-proxy.kubeconfig
+clusterCIDR: ${POD_CIDR}
+mode: "ipvs"
+ipvs:
+  scheduler: "rr"
+  syncPeriod: 30s
+  minSyncPeriod: 5s
+iptables:
+  masqueradeBit: 14
+  syncPeriod: 30s
+EOF</code></pre></div>
+
+<h3 id='75-创建-kube-proxy-kubeconfig'>7.5 创建 kube-proxy kubeconfig</h3>
+<div class='pre-wrap'><pre><code>cd /etc/kubernetes
+kubectl config set-cluster kubernetes \
+  --certificate-authority=pki/kubernetes-ca.pem \
+  --embed-certs=true \
+  --server=${APISERVER_URL} \
+  --kubeconfig=kube-proxy.kubeconfig
+
+kubectl config set-credentials kube-proxy \
+  --client-certificate=pki/kube-proxy.pem \
+  --client-key=pki/kube-proxy-key.pem \
+  --embed-certs=true \
+  --kubeconfig=kube-proxy.kubeconfig
+
+kubectl config set-context default \
+  --cluster=kubernetes \
+  --user=kube-proxy \
+  --kubeconfig=kube-proxy.kubeconfig
+
+kubectl config use-context default \
+  --kubeconfig=kube-proxy.kubeconfig</code></pre></div>
+
+<h3 id='76-创建-kube-proxy-systemd-服务'>7.6 创建 kube-proxy systemd 服务</h3>
+<div class='pre-wrap'><pre><code>cat &gt; /usr/lib/systemd/system/kube-proxy.service &lt;&lt; EOF
+[Unit]
+Description=Kubernetes Kube Proxy
+Documentation=https://github.com/kubernetes/kubernetes
+After=network.target
+
+[Service]
+ExecStart=/usr/local/bin/kube-proxy \\
+  --config=/etc/kubernetes/kube-proxy.yaml \\
+  --v=2
+Restart=always
+RestartSec=10s
+
+[Install]
+WantedBy=multi-user.target
+EOF</code></pre></div>
+
+<h3 id='77-统一启动所有服务'>7.7 统一启动所有服务</h3>
+<blockquote>所有 service 文件已在前序章节创建完毕，此处统一 <code>daemon-reload</code> 并按依赖顺序启动：</blockquote>
+<div class='pre-wrap'><pre><code>systemctl daemon-reload
+
+# 第一层：容器运行时（2.5 节已启动）
+# containerd ✓
+
+# 第二层：数据存储
+systemctl enable etcd --now
+echo "等待 etcd 集群就绪..."
+sleep 10
+etcdctl endpoint health \
+  --endpoints=${ETCD_ENDPOINTS} \
+  --cacert=/etc/etcd/ssl/etcd-ca.pem \
+  --cert=/etc/etcd/ssl/etcd.pem \
+  --key=/etc/etcd/ssl/etcd-key.pem
+
+# 第三层：Master 控制平面
+systemctl enable kube-apiserver kube-controller-manager kube-scheduler --now
+echo "等待 API Server 就绪..."
+until kubectl get --raw /healthz 2&gt;/dev/null; do sleep 3; done
+
+# 创建 Bootstrap Token（kubelet TLS 引导依赖此 Secret，必须在 kubelet 启动前创建）
+cat &gt; /etc/kubernetes/bootstrap.secret.yaml &lt;&lt; 'EOF'
+apiVersion: v1
+kind: Secret
+metadata:
+  name: bootstrap-token-c8ad9c
+  namespace: kube-system
+type: bootstrap.kubernetes.io/token
+stringData:
+  description: "The default bootstrap token generated by 'kubelet '."
+  token-id: c8ad9c
+  token-secret: 2e4d610cf3e7426e
+  usage-bootstrap-authentication: "true"
+  usage-bootstrap-signing: "true"
+  auth-extra-groups:  system:bootstrappers:default-node-token,system:bootstrappers:worker,system:bootstrappers:ingress
+
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: kubelet-bootstrap
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: system:node-bootstrapper
+subjects:
+- apiGroup: rbac.authorization.k8s.io
+  kind: Group
+  name: system:bootstrappers:default-node-token
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: node-autoapprove-bootstrap
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: system:certificates.k8s.io:certificatesigningrequests:nodeclient
+subjects:
+- apiGroup: rbac.authorization.k8s.io
+  kind: Group
+  name: system:bootstrappers:default-node-token
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: node-autoapprove-certificate-rotation
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: system:certificates.k8s.io:certificatesigningrequests:selfnodeclient
+subjects:
+- apiGroup: rbac.authorization.k8s.io
+  kind: Group
+  name: system:nodes
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  annotations:
+    rbac.authorization.kubernetes.io/autoupdate: "true"
+  labels:
+    kubernetes.io/bootstrapping: rbac-defaults
+  name: system:kube-apiserver-to-kubelet
+rules:
+  - apiGroups:
+      - ""
+    resources:
+      - nodes/proxy
+      - nodes/stats
+      - nodes/log
+      - nodes/spec
+      - nodes/metrics
+    verbs:
+      - "*"
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: system:kube-apiserver
+  namespace: ""
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: system:kube-apiserver-to-kubelet
+subjects:
+  - apiGroup: rbac.authorization.k8s.io
+    kind: User
+    name: kube-apiserver
+EOF
+
+kubectl apply -f /etc/kubernetes/bootstrap.secret.yaml
+
+# 第四层：Node 组件
+systemctl enable kubelet kube-proxy --now
+
+# 验证
+systemctl status etcd kube-apiserver kube-controller-manager kube-scheduler kubelet kube-proxy --no-pager</code></pre></div>
+
+<h3 id='78-批准-CSR-请求在-master-上'>7.8 批准 CSR 请求（在 master 上）</h3>
+<div class='pre-wrap'><pre><code># 查看待审批的 CSR
+kubectl get csr
+
+# 批准所有 Pending 的 CSR
+kubectl get csr | grep Pending | awk '{print $1}' | xargs kubectl certificate approve</code></pre></div>
+
+<hr>
+<h2 id='8-部署-Calico-网络tigera-operator-方式'>8. 部署 Calico 网络（tigera-operator 方式）</h2>
+<h3 id='81-下载-Calico-manifest'>8.1 下载 Calico manifest</h3>
+<blockquote>在 deploy 目录（如 <code>/root/deploy</code>）下载官方 manifest。<code>tigera-operator.yaml</code> 必须用<strong>含 CRD 的完整版</strong>（下文 wget 的就是），否则 <code>custom-resources.yaml</code> 会报 "no matches for kind"。</blockquote>
+<div class='pre-wrap'><pre><code>wget https://v4.gh-proxy.org/https://raw.githubusercontent.com/projectcalico/calico/v3.32.0/manifests/tigera-operator.yaml
+wget https://v4.gh-proxy.org/https://raw.githubusercontent.com/projectcalico/calico/v3.32.0/manifests/custom-resources.yaml</code></pre></div>
+
+<h3 id='82-修改-Pod-网段'>8.2 修改 Pod 网段</h3>
+<div class='pre-wrap'><pre><code># 查看默认 cidr（Calico 默认 192.168.0.0/16）
+grep -n 'cidr' custom-resources.yaml
+
+# 替换为顶部部署变量的 POD 网段
+sed -i "s#192.168.0.0/16#${POD_CIDR}#g" custom-resources.yaml
+grep -n 'cidr' custom-resources.yaml   # 确认已改为 172.16.0.0/12</code></pre></div>
+
+<p><strong>修改效果示例</strong>:</p>
+<p><img src="images/cidr-verify.png" alt="Pod 网段修改效果示例" title="双击放大"></p>
+<h3 id='83-预拉取-Calico-镜像所有节点'>8.3 预拉取 Calico 镜像（所有节点）</h3>
+<blockquote>quay.io 国内访问慢，若 <code>ctr pull</code> 卡住，可改用 <code>quay.m.daocloud.io</code> 前缀拉取后打回原 tag，或用 docker save/import 方式导入。</blockquote>
+<div class='pre-wrap'><pre><code>ctr -n k8s.io images pull quay.io/tigera/operator:v1.42.0
+ctr -n k8s.io images pull quay.io/calico/node:v3.32.0
+ctr -n k8s.io images pull quay.io/calico/apiserver:v3.32.0
+ctr -n k8s.io images pull quay.io/calico/kube-controllers:v3.32.0
+ctr -n k8s.io images pull quay.io/calico/node-driver-registrar:v3.32.0
+ctr -n k8s.io images pull quay.io/calico/goldmane:v3.32.0
+ctr -n k8s.io images pull quay.io/calico/whisker-backend:v3.32.0
+ctr -n k8s.io images pull quay.io/calico/cni:v3.32.0
+ctr -n k8s.io images pull quay.io/calico/csi:v3.32.0
+ctr -n k8s.io images pull quay.io/calico/pod2daemon-flexvol:v3.32.0
+ctr -n k8s.io images pull quay.io/calico/typha:v3.32.0</code></pre></div>
+
+<p><strong>拉取输出示例</strong>:</p>
+<p><img src="images/calico-images.png" alt="Calico 镜像预拉取输出示例" title="双击放大"></p>
+<h3 id='84-部署-tigera-operator'>8.4 部署 tigera-operator</h3>
+<div class='pre-wrap'><pre><code>kubectl create -f tigera-operator.yaml
+kubectl get pods -n tigera-operator -w   # 等待 Running</code></pre></div>
+
+<h3 id='85-创建-Calico-Installation-资源'>8.5 创建 Calico Installation 资源</h3>
+<div class='pre-wrap'><pre><code>kubectl create -f custom-resources.yaml
+kubectl get pods -n calico-system -w   # 等待全部 Running（约 5-10 分钟）</code></pre></div>
+
+<h3 id='86-验证-Calico'>8.6 验证 Calico</h3>
+<div class='pre-wrap'><pre><code>kubectl get pods -n calico-system
+kubectl get nodes -o wide  # 确认所有节点 Ready
+kubectl describe pod &lt;calico-apiserver-xxx&gt; -n calico-system   # pod 名以实际为准</code></pre></div>
+
+<p><strong>验证输出示例</strong>:</p>
+<p><img src="images/calico-verify.png" alt="Calico 验证输出示例" title="双击放大"></p>
+<hr>
+<h2 id='9-部署-CoreDNS'>9. 部署 CoreDNS</h2>
+<h3 id='91-下载-CoreDNS-部署文件'>9.1 下载 CoreDNS 部署文件</h3>
+<blockquote>在 deploy 目录（如 <code>/root/deploy</code>）执行：</blockquote>
+<div class='pre-wrap'><pre><code>wget https://v4.gh-proxy.org/https://raw.githubusercontent.com/coredns/deployment/refs/tags/coredns-1.14.0/kubernetes/coredns.yaml.sed
+wget https://v4.gh-proxy.org/https://raw.githubusercontent.com/coredns/deployment/refs/tags/coredns-1.14.0/kubernetes/deploy.sh</code></pre></div>
+
+<h3 id='92-生成-corednsyaml'>9.2 生成 coredns.yaml</h3>
+<div class='pre-wrap'><pre><code># 动态获取 DNS ClusterIP：kubernetes svc 的 ClusterIP 末尾补 0（.1 → .10）
+# 也可直接使用部署变量 ${CLUSTER_DNS_IP}
+CLUSTER_DNS_IP=`kubectl get svc | grep kubernetes | awk '{print $3}'`0
+
+chmod +x deploy.sh
+mv deploy.sh coredns_deploy.sh
+./coredns_deploy.sh -s -i ${CLUSTER_DNS_IP} &gt; coredns.yaml</code></pre></div>
+
+<h3 id='93-修改副本数'>9.3 修改副本数</h3>
+<div class='pre-wrap'><pre><code># 将 replicas 改为 2（默认 1）
+sed -i 's/replicas: 1/replicas: 2/' coredns.yaml    # 或 vim 修改
+grep replicas coredns.yaml</code></pre></div>
+
+<p><strong>修改效果示例</strong>:</p>
+<p><img src="images/coredns-replicas.png" alt="CoreDNS 副本数修改效果示例" title="双击放大"></p>
+<h3 id='94-准备镜像所有节点'>9.4 准备镜像（所有节点）</h3>
+<blockquote>方式一：节点可直接访问 docker.io 时直接拉取：</blockquote>
+<div class='pre-wrap'><pre><code>ctr -n k8s.io images pull docker.io/coredns/coredns:1.8.0</code></pre></div>
+
+<blockquote>方式二：先在能访问 docker.io 的机器上拉取导出，再导入各节点：</blockquote>
+<div class='pre-wrap'><pre><code># 有网机器
+docker pull coredns/coredns:1.8.0
+docker save -o coredns-coredns-1.8.0.tar coredns/coredns:1.8.0
+
+# 传到各节点后导入
+ctr -n k8s.io images import coredns-coredns-1.8.0.tar</code></pre></div>
+
+<h3 id='95-部署'>9.5 部署</h3>
+<div class='pre-wrap'><pre><code>kubectl apply -f coredns.yaml</code></pre></div>
+
+<h3 id='96-验证-DNS'>9.6 验证 DNS</h3>
+<div class='pre-wrap'><pre><code>kubectl get pods -n kube-system -l k8s-app=kube-dns
+kubectl get svc -n kube-system kube-dns</code></pre></div>
+
+<p><strong>验证输出示例</strong>:</p>
+<p><img src="images/dns-verify.png" alt="DNS 验证输出示例" title="双击放大"></p>
+<hr>
+<h2 id='10-集群验证'>10. 集群验证</h2>
+<div class='pre-wrap'><pre><code># 1. 节点状态
+kubectl get nodes -o wide
+
+# 2. 组件状态（componentstatuses 已废弃，改用健康检查接口）
+kubectl get --raw /healthz
+kubectl get --raw /readyz
+
+# 3. 所有 Pod 状态
+kubectl get pods -A -o wide
+
+# 4. 集群信息
+kubectl cluster-info
+
+# 5. etcd 健康
+etcdctl endpoint health \
+  --endpoints=${ETCD_ENDPOINTS} \
+  --cacert=/etc/etcd/ssl/etcd-ca.pem \
+  --cert=/etc/etcd/ssl/etcd.pem \
+  --key=/etc/etcd/ssl/etcd-key.pem</code></pre></div>
+
+<p><strong>验证输出示例（一）</strong>:</p>
+<p><img src="images/cluster-verify-2.png" alt="集群验证输出示例（一）" title="双击放大"></p>
+<p><strong>验证输出示例（二）</strong>:</p>
+<p><img src="images/cluster-verify.png" alt="集群验证输出示例（二）" title="双击放大"></p>
+<hr>
+<h2 id='11-集群清理'>11. 集群清理</h2>
+<blockquote>🔴 本节操作为不可逆的集群销毁，执行前务必确认数据已备份。</blockquote>
+<h3 id='111-移除工作负载与节点'>11.1 移除工作负载与节点</h3>
+<div class='pre-wrap'><pre><code># 驱逐所有 Pod
+kubectl drain &lt;node-name&gt; --delete-emptydir-data --force --ignore-daemonsets
+
+# 删除节点
+kubectl delete node &lt;node-name&gt;
+
+# 查看剩余节点
+kubectl get nodes</code></pre></div>
+
+<h3 id='112-停止所有-K8s-服务所有节点'>11.2 停止所有 K8s 服务（所有节点）</h3>
+<div class='pre-wrap'><pre><code>systemctl stop kubelet kube-proxy
+systemctl disable kubelet kube-proxy</code></pre></div>
+
+<p>Master 节点额外停止：</p>
+<div class='pre-wrap'><pre><code>systemctl stop kube-apiserver kube-controller-manager kube-scheduler etcd
+systemctl disable kube-apiserver kube-controller-manager kube-scheduler etcd</code></pre></div>
+
+<p>停止容器运行时：</p>
+<div class='pre-wrap'><pre><code>systemctl stop containerd
+systemctl disable containerd</code></pre></div>
+
+<h3 id='113-清理数据目录所有节点'>11.3 清理数据目录（所有节点）</h3>
+<div class='pre-wrap'><pre><code># 停止所有容器
+crictl stop $(crictl ps -aq) 2&gt;/dev/null
+crictl rm $(crictl ps -aq) 2&gt;/dev/null
+
+# 清理 K8s 数据
+rm -rf /var/lib/kubelet/
+rm -rf /var/lib/calico/
+
+# Master 额外清理 etcd
+rm -rf /var/lib/etcd/
+
+# 清理容器运行时数据
+rm -rf /var/lib/containerd/</code></pre></div>
+
+<h3 id='114-清理网络配置'>11.4 清理网络配置</h3>
+<div class='pre-wrap'><pre><code># 清理 iptables 规则
+iptables -F &amp;&amp; iptables -t nat -F &amp;&amp; iptables -t mangle -F
+iptables -X &amp;&amp; iptables -t nat -X &amp;&amp; iptables -t mangle -X
+
+# 清理 IPVS（如果使用 ipvs 模式）
+ipvsadm --clear 2&gt;/dev/null
+
+# 删除 CNI 网络配置
+rm -rf /etc/cni/net.d/*
+rm -rf /var/lib/cni/
+
+# 删除虚拟网卡
+ip link delete cni0 2&gt;/dev/null
+ip link delete flannel.1 2&gt;/dev/null
+ip link delete kube-ipvs0 2&gt;/dev/null
+ip link delete tunl0 2&gt;/dev/null
+ip link delete vxlan.calico 2&gt;/dev/null</code></pre></div>
+
+<h3 id='115-删除配置与二进制'>11.5 删除配置与二进制</h3>
+<div class='pre-wrap'><pre><code># 删除配置文件
+rm -rf /etc/kubernetes/
+rm -rf /etc/etcd/
+rm -rf /etc/containerd/
+rm -rf /etc/cni/
+rm -rf /etc/crictl.yaml
+
+# 删除 systemd 服务文件
+rm -f /usr/lib/systemd/system/kube*.service
+rm -f /usr/lib/systemd/system/etcd.service
+rm -f /etc/systemd/system/containerd.service
+systemctl daemon-reload
+
+# 删除二进制文件
+rm -f /usr/local/bin/kube*
+rm -f /usr/local/bin/etcd*
+rm -f /usr/local/bin/containerd*
+rm -f /usr/local/bin/runc
+rm -f /usr/local/bin/crictl
+rm -f /usr/bin/crictl
+
+# 删除 CNI 插件
+rm -rf /opt/cni/bin/</code></pre></div>
+
+<h3 id='116-还原系统配置'>11.6 还原系统配置</h3>
+<div class='pre-wrap'><pre><code># 移除内核模块加载配置
+rm -f /etc/modules-load.d/kubernetes.conf
+
+# 移除 sysctl 配置
+rm -f /etc/sysctl.d/kubernetes.conf
+rm -f /etc/sysctl.d/99-kubernetes-cri.conf
+sysctl --system
+
+# 清理 hosts 条目（手动编辑 /etc/hosts，删除 K8s 相关行）
+sed -i '/kubernetes-master\|kubernetes-node/d' /etc/hosts
+
+# 重启确保所有配置生效
+reboot</code></pre></div>
+
+<hr>
+<h2 id='附录-A-端口一览'>附录 A: 端口一览</h2>
+<div class='table-wrap'><table>
+<thead>
+<tr><th>端口</th> <th>协议</th> <th>组件</th> <th>用途</th></tr>
+<tr><td>2379</td> <td>TCP</td> <td>etcd</td> <td>Client 通信</td></tr>
+<tr><td>2380</td> <td>TCP</td> <td>etcd</td> <td>Peer 通信</td></tr>
+<tr><td>6443</td> <td>TCP</td> <td>kube-apiserver</td> <td>API Server</td></tr>
+<tr><td>10248</td> <td>TCP</td> <td>kubelet</td> <td>Healthz</td></tr>
+<tr><td>10249</td> <td>TCP</td> <td>kube-proxy</td> <td>Metrics</td></tr>
+<tr><td>10250</td> <td>TCP</td> <td>kubelet</td> <td>API (HTTPS)</td></tr>
+<tr><td>10256</td> <td>TCP</td> <td>kube-proxy</td> <td>Healthz</td></tr>
+<tr><td>30000-32767</td> <td>TCP/UDP</td> <td>kube-proxy</td> <td>NodePort</td></tr>
+</table></div>
+<h2 id='附录-B-docker-与-crictl-命令对照'>附录 B: docker 与 crictl 命令对照</h2>
+<blockquote>containerd 使用 <code>crictl</code> 作为容器管理 CLI，语法与 <code>docker</code> 不同。常用操作对照如下：</blockquote>
+<div class='table-wrap'><table>
+<thead>
+<tr><th>操作</th> <th>docker 命令</th> <th>crictl 命令</th></tr>
+<tr><td>查看镜像</td> <td><code>docker images</code></td> <td><code>crictl images</code></td></tr>
+<tr><td>拉取镜像</td> <td><code>docker pull &lt;image&gt;</code></td> <td><code>ctr -n k8s.io images pull &lt;image&gt;</code></td></tr>
+<tr><td>删除镜像</td> <td><code>docker rmi &lt;id&gt;</code></td> <td><code>crictl rmi &lt;id&gt;</code></td></tr>
+<tr><td>查看容器</td> <td><code>docker ps</code></td> <td><code>crictl ps</code></td></tr>
+<tr><td>查看所有容器</td> <td><code>docker ps -a</code></td> <td><code>crictl ps -a</code></td></tr>
+<tr><td>启动容器</td> <td><code>docker start &lt;id&gt;</code></td> <td><code>crictl start &lt;id&gt;</code></td></tr>
+<tr><td>停止容器</td> <td><code>docker stop &lt;id&gt;</code></td> <td><code>crictl stop &lt;id&gt;</code></td></tr>
+<tr><td>删除容器</td> <td><code>docker rm &lt;id&gt;</code></td> <td><code>crictl rm &lt;id&gt;</code></td></tr>
+<tr><td>查看日志</td> <td><code>docker logs &lt;id&gt;</code></td> <td><code>crictl logs &lt;id&gt;</code></td></tr>
+<tr><td>进入容器</td> <td><code>docker exec -it &lt;id&gt; sh</code></td> <td><code>crictl exec -it &lt;id&gt; sh</code></td></tr>
+<tr><td>查看 Pod</td> <td><code>docker inspect &lt;id&gt;</code></td> <td><code>crictl inspect &lt;id&gt;</code></td></tr>
+<tr><td>容器资源</td> <td><code>docker stats</code></td> <td><code>crictl stats</code></td></tr>
+<tr><td>查看运行时信息</td> <td><code>docker info</code></td> <td><code>crictl info</code></td></tr>
+<tr><td>导入镜像</td> <td><code>docker load -i &lt;file&gt;</code></td> <td><code>ctr -n k8s.io images import &lt;file&gt;</code></td></tr>
+<tr><td>导出镜像</td> <td><code>docker save &lt;image&gt; -o &lt;file&gt;</code></td> <td><code>ctr -n k8s.io images export &lt;file&gt; &lt;image&gt;</code></td></tr>
+<tr><td>查看 Pod</td> <td>无</td> <td><code>crictl pods</code></td></tr>
+<tr><td>运行临时容器</td> <td><code>docker run --rm &lt;image&gt;</code></td> <td><code>crictl runp</code> + <code>crictl create</code> + <code>crictl start</code></td></tr>
+</table></div>
+<blockquote><strong>注意</strong>: <code>crictl</code> 操作的是 <strong>Kubernetes Pod 级别</strong>，而 <code>docker</code> 操作的是容器级别。<code>ctr</code> 是 containerd 原生 CLI，操作 <code>k8s.io</code> namespace 可以管理 K8s 相关资源。</blockquote>
+<h2 id='附录-C-kubectl-常用命令速查'>附录 C: kubectl 常用命令速查</h2>
+<div class='table-wrap'><table>
+<thead>
+<tr><th>场景</th> <th>命令</th></tr>
+<tr><td>查看节点</td> <td><code>kubectl get nodes -o wide</code></td></tr>
+<tr><td>查看所有 Pod</td> <td><code>kubectl get pods -A -o wide</code></td></tr>
+<tr><td>查看指定命名空间 Pod</td> <td><code>kubectl get pods -n kube-system</code></td></tr>
+<tr><td>查看所有 Service</td> <td><code>kubectl get svc -A</code></td></tr>
+<tr><td>查看 Pod 详情</td> <td><code>kubectl describe pod &lt;name&gt; -n &lt;ns&gt;</code></td></tr>
+<tr><td>查看 Pod 日志</td> <td><code>kubectl logs &lt;pod&gt; -n &lt;ns&gt;</code></td></tr>
+<tr><td>查看最近事件</td> <td><code>kubectl get events -A --sort-by=.lastTimestamp</code></td></tr>
+<tr><td>进入 Pod</td> <td><code>kubectl exec -it &lt;pod&gt; -n &lt;ns&gt; -- sh</code></td></tr>
+<tr><td>应用 YAML</td> <td><code>kubectl apply -f &lt;file&gt;</code></td></tr>
+<tr><td>删除资源</td> <td><code>kubectl delete -f &lt;file&gt;</code></td></tr>
+<tr><td>查看 CSR 请求</td> <td><code>kubectl get csr</code></td></tr>
+<tr><td>批准 CSR</td> <td><code>kubectl certificate approve &lt;csr-name&gt;</code></td></tr>
+<tr><td>查看 ConfigMap</td> <td><code>kubectl get cm -A</code></td></tr>
+<tr><td>查看 CRD</td> <td><code>kubectl get crd</code></td></tr>
+<tr><td>集群信息</td> <td><code>kubectl cluster-info</code></td></tr>
+<tr><td>组件状态</td> <td><code>kubectl get --raw /healthz &amp;&amp; kubectl get --raw /readyz</code></td></tr>
+<tr><td>标签过滤</td> <td><code>kubectl get pods -n calico-system -l k8s-app=calico-node</code></td></tr>
+<tr><td>查看资源 YAML</td> <td><code>kubectl get &lt;resource&gt; &lt;name&gt; -o yaml</code></td></tr>
+<tr><td>滚动重启</td> <td><code>kubectl rollout restart deployment/&lt;name&gt; -n &lt;ns&gt;</code></td></tr>
+<tr><td>污点容忍查看</td> <td><code>kubectl describe node &lt;name&gt; | grep Taints</code></td></tr>
+<tr><td>强制删除 Pod</td> <td><code>kubectl delete pod &lt;name&gt; -n &lt;ns&gt; --force --grace-period=0</code></td></tr>
+</table></div>
+<h2 id='附录-D-集群巡检命令手册'>附录 D: 集群巡检命令手册</h2>
+<h3 id='D1-节点检查'>D.1 节点检查</h3>
+<div class='pre-wrap'><pre><code># 节点状态
+kubectl get nodes -o wide
+
+# 节点详情（含污点、条件）
+kubectl describe node &lt;node-name&gt; | grep -E -A5 "Conditions|Taints|Capacity|Allocatable"
+
+# 节点资源使用
+kubectl top nodes</code></pre></div>
+
+<h3 id='D2-控制平面检查'>D.2 控制平面检查</h3>
+<div class='pre-wrap'><pre><code># 组件状态
+kubectl get --raw /healthz
+kubectl get --raw /readyz
+
+# etcd 集群状态
+etcdctl endpoint status \
+  --endpoints=${ETCD_ENDPOINTS} \
+  --cacert=/etc/etcd/ssl/etcd-ca.pem \
+  --cert=/etc/etcd/ssl/etcd.pem \
+  --key=/etc/etcd/ssl/etcd-key.pem
+
+# etcd 健康
+etcdctl endpoint health \
+  --endpoints=${ETCD_ENDPOINTS} \
+  --cacert=/etc/etcd/ssl/etcd-ca.pem \
+  --cert=/etc/etcd/ssl/etcd.pem \
+  --key=/etc/etcd/ssl/etcd-key.pem
+
+# API Server 健康
+kubectl get --raw /healthz
+kubectl get --raw /readyz</code></pre></div>
+
+<h3 id='D3-Pod-检查'>D.3 Pod 检查</h3>
+<div class='pre-wrap'><pre><code># 全部 Pod 概览
+kubectl get pods -A -o wide
+
+# 非 Running Pod
+kubectl get pods -A --field-selector=status.phase!=Running
+
+# 有重启记录的 Pod
+kubectl get pods -A | awk '$5&gt;0'
+
+# Calico 组件状态
+kubectl get pods -n calico-system -o wide
+
+# CoreDNS
+kubectl get pods -n kube-system -l k8s-app=kube-dns
+
+# 最近事件（排序）
+kubectl get events -A --sort-by=.lastTimestamp | tail -30</code></pre></div>
+
+<h3 id='D4-网络检查'>D.4 网络检查</h3>
+<div class='pre-wrap'><pre><code># Service 和 Endpoint
+kubectl get svc,ep -A
+
+# Calico IP Pool
+kubectl get ippool.crd.projectcalico.org -o yaml | grep -E -A5 "cidr|encapsulation"
+
+# Calico Node 状态
+kubectl get caliconodestatuses.crd.projectcalico.org
+
+# 测试 DNS 解析
+kubectl run -it --rm dns-test --image=busybox:1.28 --restart=Never -- nslookup kubernetes.default</code></pre></div>
+
+<h3 id='D5-资源与容量'>D.5 资源与容量</h3>
+<div class='pre-wrap'><pre><code># 集群资源总量
+kubectl describe nodes | grep -A5 "Allocated resources"
+
+# PV/PVC
+kubectl get pv,pvc -A</code></pre></div>
+
+<h3 id='D6-证书有效期'>D.6 证书有效期</h3>
+<div class='pre-wrap'><pre><code># 查看 apiserver 证书到期时间
+openssl x509 -in /etc/kubernetes/pki/apiserver.pem -noout -dates
+
+# 查看 etcd 证书到期时间
+openssl x509 -in /etc/etcd/ssl/etcd.pem -noout -dates
+
+# 批量检查所有证书
+for cert in /etc/kubernetes/pki/*.pem /etc/etcd/ssl/*.pem; do
+  echo "=== $cert ==="
+  openssl x509 -in $cert -noout -subject -dates 2&gt;/dev/null
+done</code></pre></div>
+
+<h3 id='D7-systemd-服务状态'>D.7 systemd 服务状态</h3>
+<div class='pre-wrap'><pre><code>systemctl status containerd --no-pager -l
+systemctl status etcd --no-pager -l
+systemctl status kube-apiserver --no-pager -l
+systemctl status kube-controller-manager --no-pager -l
+systemctl status kube-scheduler --no-pager -l
+systemctl status kubelet --no-pager -l
+systemctl status kube-proxy --no-pager -l</code></pre></div>
+
+<h2 id='附录-E-常见问题'>附录 E: 常见问题</h2>
+<ol>
+<li><strong>CoreDNS 镜像拉取失败</strong>: 国内无法访问 docker.io，需要手动导入镜像或配置镜像加速</li>
+<li><strong>Calico Pod Sandbox 创建失败</strong>: 日志显示 <code>stat /var/lib/calico/nodename: no such file or directory</code>，calico-node 初始化完成后会自动恢复</li>
+<li><strong>etcd 启动失败</strong>: 检查 <code>initial-cluster-state</code> 和数据目录是否匹配</li>
+<li><strong>Worker 节点 NotReady</strong>: 可能未为 worker 节点安装 CNI 插件和批准 CSR</li>
+</ol>
+</div>
+<button id="back-top" title="回到顶部" aria-label="回到顶部">&#8593;</button>
+<div id="img-lightbox"><img alt=""></div>
+<script>
+document.querySelectorAll('.pre-wrap pre').forEach(pre=>{const b=document.createElement('button');b.className='copy-btn';b.textContent='\u23D8 \u590D\u5236';b.addEventListener('click',async()=>{try{await navigator.clipboard.writeText(pre.textContent);b.textContent='\u2713 \u5DF2\u590D\u5236';b.classList.add('copied');setTimeout(()=>{b.textContent='\u23D8 \u590D\u5236';b.classList.remove('copied')},2000)}catch(e){b.textContent='\u2717 \u5931\u8D25'}});pre.parentNode.insertBefore(b,pre)});
+const tl=document.querySelectorAll('#sidebar a');const hs=[...document.querySelectorAll('h2[id],h3[id]')];
+const ob=new IntersectionObserver(es=>{es.forEach(e=>{if(e.isIntersecting){tl.forEach(a=>a.classList.remove('active'));const l=document.querySelector('#sidebar a[href="#'+e.target.id+'"]');if(l)l.classList.add('active')}})},{rootMargin:'-10% 0px -70% 0px'});hs.forEach(h=>ob.observe(h));tl.forEach(a=>a.addEventListener('click',()=>{document.getElementById('sidebar').classList.remove('open')}));
+const bt=document.getElementById('back-top');if(bt){const t=()=>bt.classList.toggle('show',window.scrollY>500);window.addEventListener('scroll',t,{passive:true});t();bt.addEventListener('click',()=>window.scrollTo({top:0,behavior:'smooth'}))}
+const lb=document.getElementById('img-lightbox');if(lb){document.querySelectorAll('#main img').forEach(im=>{im.style.cursor='zoom-in';im.addEventListener('dblclick',()=>{lb.firstElementChild.src=im.src;lb.classList.add('show')})});lb.addEventListener('click',()=>lb.classList.remove('show'))}
+</script></body></html>
